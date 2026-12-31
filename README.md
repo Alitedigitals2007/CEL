@@ -149,3 +149,5 @@ See [`.env.example`](./.env.example). Required for production:
 - [ ] Phase 5 — Result submission with compulsory evidence, approvals, auto-approval, complaints & walkovers
 - [ ] Phase 6 — Knockout brackets, championship points, Overall Championship, champions & archive
 - [ ] Phase 7 — Notifications (email / WhatsApp / in-app), reports and operational dashboards
+#   C E L  
+ 
