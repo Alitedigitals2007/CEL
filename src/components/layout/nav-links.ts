@@ -14,6 +14,7 @@ export const PRIMARY_LINKS: NavLink[] = [
 ];
 
 export const MORE_LINKS: NavLink[] = [
+  { href: "/players", label: "Registered Players", description: "Active game entries per season" },
   { href: "/champions", label: "Champions", description: "Individual and overall title holders" },
   { href: "/leaderboard", label: "Overall Leaderboard", description: "Overall championship standings" },
   { href: "/announcements", label: "Announcements", description: "Official league notices" },

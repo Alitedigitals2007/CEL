@@ -4,16 +4,31 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BarChart,
+  CalendarDays,
   ChevronLeft,
+  ClipboardList,
+  CreditCard,
   ExternalLink,
+  Gamepad2,
+  GitBranch,
+  KeyRound,
+  Layers,
   LayoutDashboard,
+  ListChecks,
   LogOut,
+  Megaphone,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
   ScrollText,
+  Settings,
+  ShieldAlert,
   ShieldCheck,
   Trophy,
+  UserCog,
+  UserMinus,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { logoutAction } from "@/app/admin/actions";
@@ -49,6 +64,22 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/admin/seasons", label: "Seasons", icon: Trophy },
+  { href: "/admin/games", label: "Games", icon: Gamepad2, permission: "games.manage" },
+  { href: "/admin/groups", label: "Groups", icon: Layers, permission: "groups.manage" },
+  { href: "/admin/fixtures", label: "Fixtures", icon: CalendarDays, permission: "fixtures.manage" },
+  { href: "/admin/results", label: "Results", icon: ListChecks, permission: "results.review" },
+  { href: "/admin/complaints", label: "Complaints", icon: ShieldAlert, permission: "complaints.manage" },
+  { href: "/admin/walkovers", label: "Walkovers", icon: ShieldCheck, permission: "walkovers.manage" },
+  { href: "/admin/withdrawals", label: "Withdrawals", icon: UserMinus, permission: "withdrawals.manage" },
+  { href: "/admin/draws", label: "Knockout Draws", icon: GitBranch, permission: "fixtures.manage" },
+  { href: "/admin/registrations", label: "Registrations", icon: ClipboardList, permission: "registrations.manage" },
+  { href: "/admin/payments", label: "Payments", icon: CreditCard, permission: "payments.manage" },
+  { href: "/admin/players", label: "Players", icon: Users, permission: "participants.manage" },
+  { href: "/admin/announcements", label: "Announcements", icon: Megaphone, permission: "announcements.manage" },
+  { href: "/admin/admins", label: "Admin Users", icon: UserCog, permission: "admins.manage" },
+  { href: "/admin/roles", label: "Roles", icon: KeyRound, permission: "roles.manage" },
+  { href: "/admin/settings", label: "Platform Settings", icon: Settings, permission: "settings.manage" },
+  { href: "/admin/reports", label: "Reports", icon: BarChart, permission: "reports.view" },
   { href: "/admin/audit", label: "Audit log", icon: ScrollText, permission: "audit.view" },
 ];
 

@@ -16,6 +16,8 @@ import { getFeaturedSeasonView, seasonLabel } from "@/lib/seasons/page-data";
 import { getGameMeta } from "@/lib/games/meta";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 import { formatNaira } from "@/lib/utils";
+import { getSeasonRegistrationAvailability } from "@/lib/registration/registration-service";
+import { RegistrationForm } from "@/components/public/registration-form";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +54,12 @@ export default async function RegisterPage() {
   const label = seasonLabel(view);
   const regOpen = view?.status === "registration_open";
   const games = view?.games.filter((g) => g.enabled) ?? [];
+  const availability =
+    regOpen && view
+      ? await getSeasonRegistrationAvailability(view.id, {
+          maxEntriesPerGame: view.config.registration.maxEntriesPerGame,
+        })
+      : {};
 
   return (
     <>
@@ -103,6 +111,26 @@ export default async function RegisterPage() {
       </PageHero>
 
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+        {regOpen && view && games.length > 0 && (
+          <div id="registration-form" className="mb-10 scroll-mt-24">
+            <RegistrationForm
+              seasonId={view.id}
+              seasonLabel={label ?? view.name}
+              terms={view.config.registration.terms}
+              reservationMinutes={view.config.registration.slotReservationMinutes}
+              games={games.map((game) => ({
+                gameKey: game.gameKey,
+                name: game.name,
+                feeKobo: game.feeKobo,
+                capacity: availability[game.gameKey]?.capacity ?? game.capacity,
+                remaining:
+                  availability[game.gameKey]?.remaining ??
+                  Math.max(0, game.capacity - game.entries),
+              }))}
+            />
+          </div>
+        )}
+
         <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
           <div>
             <p className="eyebrow">How registration works</p>

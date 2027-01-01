@@ -1,6 +1,8 @@
+import { sql } from "drizzle-orm";
 import {
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -10,6 +12,11 @@ import {
 import { entryStatusEnum, registrationStatusEnum, reservationStatusEnum } from "./enums";
 import { timestamps } from "./helpers";
 import { seasons } from "./seasons";
+
+export interface RegistrationSelection {
+  gameKey: string;
+  gamingUsername: string;
+}
 
 /* -------------------------------------------------------------------------- */
 /*  Participants, registrations, game entries and temporary slot reservations  */
@@ -46,6 +53,7 @@ export const registrations = pgTable(
     status: registrationStatusEnum("status").notNull().default("pending_payment"),
     totalAmountKobo: integer("total_amount_kobo").notNull().default(0),
     paymentReference: text("payment_reference"),
+    selections: jsonb("selections").$type<RegistrationSelection[]>().notNull().default(sql`'[]'::jsonb`),
     termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
     activatedAt: timestamp("activated_at", { withTimezone: true }),
     ...timestamps,
@@ -118,5 +126,8 @@ export const slotReservations = pgTable(
       t.status,
     ),
     index("slot_reservations_expires_idx").on(t.expiresAt),
+    uniqueIndex("slot_reservations_active_registration_game_unique")
+      .on(t.registrationId, t.gameKey)
+      .where(sql`${t.status} = 'active'`),
   ],
 );

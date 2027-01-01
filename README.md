@@ -2,7 +2,7 @@
 
 A season-based, multi-game esports competition platform for campuses — built with Next.js 16 (App Router), TypeScript, Tailwind CSS v4, Drizzle ORM and PostgreSQL (Neon), with Paystack for payments.
 
-This repository currently implements **Phase 1 (foundation, brand, design system, auth)** and **Phase 2 (season management + Season Setup Wizard)** of the blueprint in [`converted.md`](./converted.md), plus polished public-facing season pages for the remaining phases.
+This repository currently implements **all 8 phases** of the blueprint in [`converted.md`](./converted.md): Phase 1 (foundation), Phase 2 (season management), Phase 3 (registration & payments), Phase 4 (groups & fixtures), Phase 5 (results & disputes), Phase 6 (knockouts & champions), Phase 7 (notifications & reports), and Phase 8 (security & launch).
 
 ## Quick start
 
@@ -137,17 +137,20 @@ See [`.env.example`](./.env.example). Required for production:
 | `DATABASE_URL` | Neon PostgreSQL connection string (omit for local PGlite) |
 | `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | Initial super admin created by `db:seed` |
 | `NEXT_PUBLIC_APP_URL` | Public base URL (used for Paystack callbacks later) |
-| `PAYSTACK_SECRET_KEY` / `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY` / `PAYSTACK_WEBHOOK_SECRET` | Paystack (payments phase — not yet wired) |
+| `PAYSTACK_SECRET_KEY` / `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY` / `PAYSTACK_WEBHOOK_SECRET` | Paystack payments |
+| `PLAYER_SESSION_SECRET` | Signs the player portal cookie |
 | `EVIDENCE_STORAGE_*` | Private screenshot evidence storage (future phase) |
 
 ## Roadmap (from the blueprint)
 
 - [x] Phase 1 — Foundation, brand, design system, admin auth, RBAC, audit log
 - [x] Phase 2 — Season management + Season Setup Wizard + season lifecycle
-- [ ] Phase 3 — Player accounts, registration, Paystack payments (server-side verification), slot management
-- [ ] Phase 4 — Groups, random draws, fixture generation and daily release
-- [ ] Phase 5 — Result submission with compulsory evidence, approvals, auto-approval, complaints & walkovers
-- [ ] Phase 6 — Knockout brackets, championship points, Overall Championship, champions & archive
-- [ ] Phase 7 — Notifications (email / WhatsApp / in-app), reports and operational dashboards
-#   C E L  
+- [x] Phase 3 — Player accounts, registration, Paystack payments (server-side verification), slot management
+- [x] Phase 4 — Groups, random draws, fixture generation and daily release
+- [x] Phase 5 — Result submission with compulsory evidence, approvals, auto-approval, complaints & walkovers
+- [x] Phase 6 — Knockout brackets, championship points, Overall Championship, champions & archive
+- [x] Phase 7 — Notifications (email / WhatsApp / in-app), reports and operational dashboards
+- [x] Phase 8 — Security and launch
+#   C E L 
+ 
  

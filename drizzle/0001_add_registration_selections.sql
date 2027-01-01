@@ -1,0 +1,2 @@
+ALTER TABLE "registrations" ADD COLUMN "selections" jsonb DEFAULT '[]'::jsonb NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "slot_reservations_active_registration_game_unique" ON "slot_reservations" USING btree ("registration_id","game_key") WHERE "slot_reservations"."status" = 'active';
