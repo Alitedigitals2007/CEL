@@ -15,6 +15,7 @@ import { PageHero } from "@/components/public/page-hero";
 import { Reveal } from "@/components/motion/reveal";
 import { Badge } from "@/components/ui/badge";
 import { getFeaturedSeasonView } from "@/lib/seasons/page-data";
+import { formatNaira } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -36,8 +37,10 @@ export default async function RulesPage() {
   const view = await getFeaturedSeasonView();
   const config = view?.config;
   const games = view?.games.filter((g) => g.enabled) ?? [];
-  const fee = games[0]?.feeKobo ?? 50000;
-  const capacity = games[0]?.capacity ?? 30;
+  const firstGame = games[0];
+  const fee = firstGame?.feeKobo ?? null;
+  const capacity = firstGame?.capacity ?? null;
+  const groupCount = config?.groups.groupCount ?? 4;
   const release = config?.calendar.dailyFixtureReleaseTime ?? "20:00";
   const deadline = config?.calendar.dailyMatchDeadline ?? "22:00";
   const autoApprove = config?.results.autoApprovalTime ?? "22:00";
@@ -81,7 +84,10 @@ export default async function RulesPage() {
       title: "2. Registration & payment",
       items: [
         {
-          body: `Each game has its own slot cap (${capacity} players by default) and entry fee (₦${fee / 100} per game by default). Slots are allocated on a first-come, first-confirmed basis.`,
+          body:
+            capacity !== null && fee !== null
+              ? `Each game has its own slot cap (currently ${capacity} players for ${firstGame?.name ?? "each title"}) and entry fee (${formatNaira(fee)} per game). Slots are allocated on a first-come, first-confirmed basis.`
+              : "Each game has its own slot cap and entry fee, announced when a season is configured. Slots are allocated on a first-come, first-confirmed basis.",
         },
         {
           body: "Registration is only confirmed after payment has been verified server-side through Paystack. Unpaid reservations expire automatically after the reservation window and release the slot.",
@@ -102,7 +108,10 @@ export default async function RulesPage() {
       items: [
         {
           heading: "Group stage",
-          body: `Each game is split into ${config?.groups.groupCount ?? 4} groups of up to ${capacity / (config?.groups.groupCount ?? 4)} players. Groups play a single round-robin over ${config?.calendar.groupStageDays ?? 20} competition days. Groups are balanced so no group exceeds the smallest group by more than one participant.`,
+          body:
+            capacity !== null
+              ? `Each game is split into ${groupCount} groups of up to ${Math.floor(capacity / groupCount)} players. Groups play a single round-robin over ${config?.calendar.groupStageDays ?? 20} competition days. Groups are balanced so no group exceeds the smallest group by more than one participant.`
+              : `Each game is split into groups that play a single round-robin. Group sizes, slot caps and competition days are announced when a season is configured, and groups are balanced so no group exceeds the smallest group by more than one participant.`,
         },
         {
           heading: "Group scoring",

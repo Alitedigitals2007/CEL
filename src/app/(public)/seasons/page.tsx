@@ -110,7 +110,9 @@ export default async function SeasonsPage() {
                         Entry from
                       </dt>
                       <dd className="font-display mt-1 text-lg font-semibold text-ink">
-                        {formatNaira(enabledGames[0]?.feeKobo ?? 50000)}
+                        {enabledGames.length > 0
+                          ? formatNaira(Math.min(...enabledGames.map((g) => g.feeKobo)))
+                          : "TBA"}
                       </dd>
                     </div>
                   </dl>

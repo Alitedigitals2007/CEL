@@ -167,15 +167,13 @@ export default async function RegisterPage() {
                 {view && <Badge variant="outline">Season {String(view.seasonNumber).padStart(2, "0")}</Badge>}
               </div>
               <div className="mt-4 space-y-2.5">
-                {(games.length > 0
-                  ? games
-                  : [
-                      { gameKey: "efootball", name: "eFootball", feeKobo: 50000, capacity: 30, entries: 0 },
-                      { gameKey: "dls", name: "Dream League Soccer", feeKobo: 50000, capacity: 30, entries: 0 },
-                      { gameKey: "codm", name: "Call of Duty Mobile", feeKobo: 50000, capacity: 30, entries: 0 },
-                      { gameKey: "freefire", name: "Free Fire", feeKobo: 50000, capacity: 30, entries: 0 },
-                    ]
-                ).map((game) => {
+                {games.length === 0 && (
+                  <p className="rounded-2xl border border-dashed border-line-strong bg-night-950/40 px-4 py-5 text-sm leading-relaxed text-muted">
+                    Game lineup and entry fees haven&apos;t been published yet. They will appear
+                    here as soon as the organising team opens the season.
+                  </p>
+                )}
+                {games.map((game) => {
                   const meta = getGameMeta(game.gameKey, game.name);
                   const Icon = meta.icon;
                   return (

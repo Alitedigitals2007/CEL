@@ -72,7 +72,7 @@ export function SeasonSpotlight({ season }: { season: SeasonView | null }) {
                 <div className="absolute -top-24 left-1/2 size-80 -translate-x-1/2 rounded-full bg-brand/20 blur-[100px]" />
               </div>
               <Badge variant="warning" size="lg">
-                Season 1 in preparation
+                Season in preparation
               </Badge>
               <h2 className="heading-display relative mx-auto mt-5 max-w-2xl text-4xl font-bold text-ink sm:text-5xl">
                 The next season is being configured.
@@ -160,8 +160,9 @@ export function SeasonSpotlight({ season }: { season: SeasonView | null }) {
                       <Wallet className="size-3.5" aria-hidden="true" /> Entry
                     </dt>
                     <dd className="font-display mt-1 text-base font-semibold text-ink">
-                      {formatNaira(games[0]?.feeKobo ?? 50000)}
-                      <span className="ml-1 text-xs font-normal text-faint">/game</span>
+                      {games.length > 0
+                        ? `${formatNaira(Math.min(...games.map((g) => g.feeKobo)))}`
+                        : "TBA"}
                     </dd>
                   </div>
                 </dl>
@@ -182,33 +183,41 @@ export function SeasonSpotlight({ season }: { season: SeasonView | null }) {
 
               <div className="rounded-3xl border border-line bg-night-950/55 p-5 backdrop-blur-sm sm:p-6">
                 <p className="text-[0.66rem] font-semibold tracking-[0.18em] text-faint uppercase">
-                  Slot availability
+                  {games.length > 0 ? "Slot availability" : "Game lineup"}
                 </p>
-                <div className="mt-4 space-y-4">
-                  {games.map((game) => {
-                    const fill = game.capacity > 0 ? Math.min(100, (game.entries / game.capacity) * 100) : 0;
-                    return (
-                      <div key={game.gameKey}>
-                        <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
-                          <span className="font-medium text-ink">{game.name}</span>
-                          <span className="text-xs text-muted tabular-nums">
-                            {game.entries}/{game.capacity} · {formatNaira(game.feeKobo)}
-                          </span>
-                        </div>
-                        <Progress
-                          value={fill}
-                          label={`${game.name} slots filled`}
-                          className="bg-white/[0.06]"
-                          barClassName={fill >= 100 ? "bg-danger" : "bg-volt"}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-                <p className="mt-5 border-t border-line pt-4 text-xs leading-relaxed text-faint">
-                  Slots are confirmed only after payment is verified. Each game is capped at{" "}
-                  {games[0]?.capacity ?? 30} players.
-                </p>
+                {games.length > 0 ? (
+                  <>
+                    <div className="mt-4 space-y-4">
+                      {games.map((game) => {
+                        const fill = game.capacity > 0 ? Math.min(100, (game.entries / game.capacity) * 100) : 0;
+                        return (
+                          <div key={game.gameKey}>
+                            <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
+                              <span className="font-medium text-ink">{game.name}</span>
+                              <span className="text-xs text-muted tabular-nums">
+                                {game.entries}/{game.capacity} · {formatNaira(game.feeKobo)}
+                              </span>
+                            </div>
+                            <Progress
+                              value={fill}
+                              label={`${game.name} slots filled`}
+                              className="bg-white/[0.06]"
+                              barClassName={fill >= 100 ? "bg-danger" : "bg-volt"}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-5 border-t border-line pt-4 text-xs leading-relaxed text-faint">
+                      Slots are confirmed only after payment is verified. Each game is capped at{" "}
+                      {games[0]?.capacity ?? 0} players.
+                    </p>
+                  </>
+                ) : (
+                  <p className="mt-4 text-sm leading-relaxed text-muted">
+                    Game configuration for this season has not been published yet.
+                  </p>
+                )}
               </div>
             </div>
           </div>

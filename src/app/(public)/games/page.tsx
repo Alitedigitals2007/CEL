@@ -73,8 +73,6 @@ export default async function GamesPage() {
             const name = seasonGame?.name ?? fallback.name;
             const meta = getGameMeta(fallback.key, name);
             const Icon = meta.icon;
-            const fee = seasonGame?.feeKobo ?? 50000;
-            const capacity = seasonGame?.capacity ?? 30;
             const format = seasonGame?.matchFormat ?? fallback.format;
 
             return (
@@ -112,9 +110,17 @@ export default async function GamesPage() {
                       <p className="mt-4 max-w-lg text-sm leading-relaxed text-muted">{fallback.rule}</p>
                       <div className="mt-5 flex flex-wrap gap-2">
                         <Badge variant="brand">{format}</Badge>
-                        <Badge variant="outline">{formatNaira(fee)} entry</Badge>
-                        <Badge variant="outline">{capacity} slots</Badge>
-                        {seasonGame && <Badge variant="volt">{seasonGame.entries} registered</Badge>}
+                        {seasonGame ? (
+                          <>
+                            <Badge variant="outline">{formatNaira(seasonGame.feeKobo)} entry</Badge>
+                            <Badge variant="outline">{seasonGame.capacity} slots</Badge>
+                            {seasonGame.entries > 0 && (
+                              <Badge variant="volt">{seasonGame.entries} registered</Badge>
+                            )}
+                          </>
+                        ) : (
+                          <Badge variant="outline">Fee &amp; slots announced with the season</Badge>
+                        )}
                       </div>
                     </div>
 
@@ -127,7 +133,7 @@ export default async function GamesPage() {
                           <Check className="mt-0.5 size-4 shrink-0 text-volt" aria-hidden="true" />
                           {seasonGame
                             ? `${seasonGame.capacity} player slots · single round-robin groups, then the top finishers advance to the knockout bracket.`
-                            : "4 groups per game · single round-robin · top finishers advance to the knockout bracket."}
+                            : "Single round-robin groups, then the top finishers advance to the knockout bracket. Slot caps are announced with the season."}
                         </li>
                         <li className="flex items-start gap-2.5">
                           <Check className="mt-0.5 size-4 shrink-0 text-volt" aria-hidden="true" />

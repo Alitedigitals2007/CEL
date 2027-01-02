@@ -21,6 +21,7 @@ export default async function HomePage() {
   const season = await getFeaturedPublicSeason();
   const view = season ? toSeasonView(season) : null;
   const registrationOpen = isRegistrationOpen(season);
+  const seasonName = view ? `${view.name}${view.edition ? ` · ${view.edition}` : ""}` : "Campus Esports League";
 
   return (
     <>
@@ -43,7 +44,7 @@ export default async function HomePage() {
                 className="pointer-events-none absolute -bottom-32 left-1/2 size-[28rem] -translate-x-1/2 rounded-full bg-volt/10 blur-[100px]"
               />
               <Badge variant="volt" size="lg" className="relative">
-                <Sparkles className="size-3" aria-hidden="true" /> Season 1
+                <Sparkles className="size-3" aria-hidden="true" /> {seasonName}
               </Badge>
               <h2 className="heading-display relative mx-auto mt-5 max-w-3xl text-4xl font-bold text-ink sm:text-6xl">
                 Your campus. Your game.

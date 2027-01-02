@@ -51,7 +51,7 @@ export default async function SeasonPage({ params }: PageProps) {
   const config = season.config;
   const regOpen = season.status === "registration_open";
   const title = `${season.name}${season.edition ? ` · ${season.edition}` : ""}`;
-  const entryFee = games[0]?.feeKobo ?? 50000;
+  const entryFee = games.length > 0 ? Math.min(...games.map((g) => g.feeKobo)) : null;
 
   const hubLinks = [
     { href: "/schedule", label: "Schedule", icon: CalendarDays },
@@ -131,8 +131,8 @@ export default async function SeasonPage({ params }: PageProps) {
               },
               {
                 label: "Entry fee",
-                value: formatNaira(entryFee),
-                sub: "Per game · verified via Paystack",
+                value: entryFee !== null ? formatNaira(entryFee) : "TBA",
+                sub: entryFee !== null ? "Per game · verified via Paystack" : "Announced before registration opens",
                 icon: Wallet,
               },
               {

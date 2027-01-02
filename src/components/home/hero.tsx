@@ -15,7 +15,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CelMark } from "@/components/brand/cel-logo";
-import { CountUp, EASE_OUT } from "@/components/motion/reveal";
+import { EASE_OUT } from "@/components/motion/reveal";
 import { getGameMeta } from "@/lib/games/meta";
 import type { SeasonView } from "@/lib/seasons/public-view";
 import type { SeasonStatus } from "@/db/schema/season-config";
@@ -102,16 +102,48 @@ export function Hero({ season }: { season: SeasonView | null }) {
   const games = season?.games.filter((g) => g.enabled) ?? [];
   const chip = season
     ? STATUS_CHIP[season.status]
-    : { label: "Season 1 coming soon", variant: "warning" as const };
-  const fee = games.length > 0 ? games[0].feeKobo : 500_00;
-  const capacity = games.length > 0 ? games[0].capacity : 30;
+    : { label: "Details coming soon", variant: "warning" as const };
+  const hasGames = games.length > 0;
+  const fees = games.map((g) => g.feeKobo);
+  const minFee = hasGames ? Math.min(...fees) : null;
+  const maxFee = hasGames ? Math.max(...fees) : null;
+  const capacities = games.map((g) => g.capacity).filter((c) => c > 0);
+  const minCapacity = capacities.length > 0 ? Math.min(...capacities) : null;
+  const maxCapacity = capacities.length > 0 ? Math.max(...capacities) : null;
+  const seasonLengthDays = (() => {
+    if (!season?.startsAt || !season?.endsAt) return null;
+    const diff = new Date(season.endsAt).getTime() - new Date(season.startsAt).getTime();
+    if (!Number.isFinite(diff) || diff <= 0) return null;
+    return Math.max(1, Math.round(diff / 86_400_000));
+  })();
+  const feeLabel =
+    minFee !== null && maxFee !== null
+      ? minFee === maxFee
+        ? formatNaira(minFee)
+        : `From ${formatNaira(minFee)}`
+      : "TBA";
+  const capacityLabel =
+    minCapacity !== null && maxCapacity !== null
+      ? minCapacity === maxCapacity
+        ? String(minCapacity)
+        : `${minCapacity}–${maxCapacity}`
+      : "TBA";
   const seasonLabel = season
     ? `${season.name}${season.edition ? ` · ${season.edition}` : ""}`
-    : "Campus Esports League · Season 1";
+    : "Campus Esports League";
   const countdown = countdownContext(season);
   const countdownValue = useCountdown(countdown?.target ?? null);
 
-  const registerHref = "/register";
+  const primaryHref = season?.registrationOpen
+    ? "/register"
+    : season
+      ? `/seasons/${season.slug}`
+      : "/seasons";
+  const primaryLabel = season?.registrationOpen
+    ? `Register for ${season.name}`
+    : season
+      ? "Open season hub"
+      : "Browse seasons";
 
   const statusLine = (() => {
     if (!season) return "Registration details will be announced soon.";
@@ -188,8 +220,8 @@ export function Hero({ season }: { season: SeasonView | null }) {
             className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center"
           >
             <Button asChild size="lg" variant={season?.registrationOpen ? "primary" : "brand"} className="shine-hover">
-              <Link href={registerHref}>
-                {season?.registrationOpen ? `Register for ${season.name}` : "Register for the season"}
+              <Link href={primaryHref}>
+                {primaryLabel}
                 <ArrowUpRight aria-hidden="true" />
               </Link>
             </Button>
@@ -222,25 +254,25 @@ export function Hero({ season }: { season: SeasonView | null }) {
             <div>
               <dt className="text-[0.66rem] font-semibold tracking-[0.16em] text-faint uppercase">Games</dt>
               <dd className="font-display mt-1 text-2xl font-bold tracking-tight text-ink">
-                <CountUp value={games.length || 4} />
+                {hasGames ? games.length : "TBA"}
               </dd>
             </div>
             <div>
               <dt className="text-[0.66rem] font-semibold tracking-[0.16em] text-faint uppercase">Per game</dt>
               <dd className="font-display mt-1 text-2xl font-bold tracking-tight text-ink">
-                {formatNaira(fee)}
+                {feeLabel}
               </dd>
             </div>
             <div>
               <dt className="text-[0.66rem] font-semibold tracking-[0.16em] text-faint uppercase">Slots / game</dt>
               <dd className="font-display mt-1 text-2xl font-bold tracking-tight text-ink">
-                <CountUp value={capacity} />
+                {capacityLabel}
               </dd>
             </div>
             <div>
               <dt className="text-[0.66rem] font-semibold tracking-[0.16em] text-faint uppercase">Season length</dt>
               <dd className="font-display mt-1 text-2xl font-bold tracking-tight text-ink">
-                <CountUp value={30} suffix=" days" />
+                {seasonLengthDays ? `${seasonLengthDays} days` : "TBA"}
               </dd>
             </div>
           </motion.dl>
@@ -265,11 +297,12 @@ export function Hero({ season }: { season: SeasonView | null }) {
                 <CelMark className="size-8" />
                 <div className="leading-none">
                   <p className="text-[0.62rem] font-semibold tracking-[0.22em] text-faint uppercase">
-                    CEL // Season Pass
+                    {season ? "CEL // Season Pass" : "CEL // League lineup"}
                   </p>
                   <p className="font-display mt-1 text-sm font-semibold text-ink">
-                    Season {String(season?.seasonNumber ?? 1).padStart(2, "0")}
-                    {season?.edition ? ` · ${season.edition}` : " · 2027"}
+                    {season
+                      ? `Season ${String(season.seasonNumber).padStart(2, "0")}${season.edition ? ` · ${season.edition}` : ""}`
+                      : "Next season"}
                   </p>
                 </div>
               </div>
@@ -316,11 +349,17 @@ export function Hero({ season }: { season: SeasonView | null }) {
             <div className="mt-5 grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-xl border border-white/[0.07] bg-night-950/40 px-3.5 py-2.5">
                 <p className="text-[0.6rem] font-semibold tracking-[0.16em] text-faint uppercase">Format</p>
-                <p className="mt-1 font-medium text-ink/90">4 groups · single round-robin</p>
+                <p className="mt-1 font-medium text-ink/90">
+                  {season
+                    ? `${season.config.groups.groupCount} groups · single round-robin`
+                    : "Announced with the season"}
+                </p>
               </div>
               <div className="rounded-xl border border-white/[0.07] bg-night-950/40 px-3.5 py-2.5">
                 <p className="text-[0.6rem] font-semibold tracking-[0.16em] text-faint uppercase">Knockout</p>
-                <p className="mt-1 font-medium text-ink/90">Random draw · single elimination</p>
+                <p className="mt-1 font-medium text-ink/90">
+                  {season ? "Random draw · single elimination" : "Announced with the season"}
+                </p>
               </div>
             </div>
 
@@ -339,7 +378,7 @@ export function Hero({ season }: { season: SeasonView | null }) {
                 <>
                   <span className="flex items-center gap-2 text-xs font-medium text-ink/85">
                     <Sparkles className="size-3.5 text-volt" aria-hidden="true" />
-                    {season ? "Season hub is live" : "Season 1 details coming soon"}
+                    {season ? "Season hub is live" : "Season details coming soon"}
                   </span>
                   {season && (
                     <Link
@@ -370,9 +409,13 @@ export function Hero({ season }: { season: SeasonView | null }) {
               <Gamepad2 className="size-4" aria-hidden="true" />
             </span>
             <div className="leading-tight">
-              <p className="text-[0.6rem] font-semibold tracking-[0.14em] text-faint uppercase">Season 1 entry</p>
+              <p className="text-[0.6rem] font-semibold tracking-[0.14em] text-faint uppercase">
+                {season ? "Season entry" : "League info"}
+              </p>
               <p className="text-xs font-semibold text-ink">
-                {formatNaira(fee)} per game · up to {capacity} players
+                {hasGames && minFee !== null
+                  ? `${feeLabel} per game${maxCapacity !== null ? ` · up to ${maxCapacity} players` : ""}`
+                  : "Fees & slots announced with the season"}
               </p>
             </div>
           </div>

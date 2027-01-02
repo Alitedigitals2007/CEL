@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Users } from "lucide-react";
+import { ArrowUpRight, Clock3, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/feedback";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
@@ -7,16 +7,17 @@ import { getGameMeta } from "@/lib/games/meta";
 import { formatNaira } from "@/lib/utils";
 import type { SeasonView } from "@/lib/seasons/public-view";
 
-const FALLBACK_GAMES = [
-  { gameKey: "efootball", name: "eFootball", enabled: true, capacity: 30, feeKobo: 50000, matchFormat: "Single match", scoringFormat: "Bo1", entries: 0 },
-  { gameKey: "dls", name: "Dream League Soccer", enabled: true, capacity: 30, feeKobo: 50000, matchFormat: "Single match", scoringFormat: "Bo1", entries: 0 },
-  { gameKey: "codm", name: "Call of Duty Mobile", enabled: true, capacity: 30, feeKobo: 50000, matchFormat: "Best of 5 rounds", scoringFormat: "Bo5", entries: 0 },
-  { gameKey: "freefire", name: "Free Fire", enabled: true, capacity: 30, feeKobo: 50000, matchFormat: "First to 3 rounds", scoringFormat: "Bo5", entries: 0 },
+const PLANNED_GAMES = [
+  { gameKey: "efootball", name: "eFootball" },
+  { gameKey: "dls", name: "Dream League Soccer" },
+  { gameKey: "codm", name: "Call of Duty Mobile" },
+  { gameKey: "freefire", name: "Free Fire" },
 ];
 
 export function GamesShowcase({ season }: { season: SeasonView | null }) {
-  const source = season ? season.games.filter((g) => g.enabled) : FALLBACK_GAMES;
-  const games = source.length > 0 ? source : FALLBACK_GAMES;
+  const configured = season?.games.filter((g) => g.enabled) ?? [];
+  const hasConfiguredGames = configured.length > 0;
+  const registrationOpen = Boolean(season?.registrationOpen);
 
   return (
     <section id="games" className="relative py-16 sm:py-24">
@@ -44,11 +45,29 @@ export function GamesShowcase({ season }: { season: SeasonView | null }) {
           )}
         </Reveal>
 
-        <Stagger className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {games.map((game) => {
+        {!hasConfiguredGames && (
+          <div className="mt-6 inline-flex items-center gap-2 rounded-xl border border-line bg-white/[0.03] px-3.5 py-2 text-xs font-medium text-muted">
+            <Clock3 className="size-3.5 text-volt" aria-hidden="true" />
+            Planned lineup — entry fees, slots and formats are announced when a season opens.
+          </div>
+        )}
+
+        <Stagger className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {(hasConfiguredGames ? configured : PLANNED_GAMES).map((game) => {
             const meta = getGameMeta(game.gameKey, game.name);
             const Icon = meta.icon;
-            const fill = game.capacity > 0 ? Math.min(100, (game.entries / game.capacity) * 100) : 0;
+            const configuredGame = hasConfiguredGames
+              ? configured.find((g) => g.gameKey === game.gameKey)
+              : undefined;
+            const showProgress =
+              Boolean(configuredGame) &&
+              (registrationOpen || (configuredGame?.entries ?? 0) > 0);
+            const fill = configuredGame
+              ? configuredGame.capacity > 0
+                ? Math.min(100, (configuredGame.entries / configuredGame.capacity) * 100)
+                : 0
+              : 0;
+
             return (
               <StaggerItem key={game.gameKey} className="h-full">
                 <article
@@ -72,49 +91,71 @@ export function GamesShowcase({ season }: { season: SeasonView | null }) {
                     >
                       <Icon className="size-5" aria-hidden="true" />
                     </span>
-                    <Badge variant="outline" className="border-white/15 bg-night-950/40 text-white/70">
-                      {game.scoringFormat}
-                    </Badge>
+                    {configuredGame ? (
+                      <Badge variant="outline" className="border-white/15 bg-night-950/40 text-white/70">
+                        {configuredGame.scoringFormat}
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="border-white/15 bg-night-950/40 text-white/70">
+                        Planned
+                      </Badge>
+                    )}
                   </div>
 
                   <div className="relative mt-auto pt-10">
                     <h3 className="font-display text-[1.45rem] leading-tight font-bold tracking-tight text-white">
                       {meta.name}
                     </h3>
-                    <p className="mt-1 text-sm text-white/65">{game.matchFormat}</p>
+                    <p className="mt-1 text-sm text-white/65">
+                      {configuredGame?.matchFormat ?? meta.tagline}
+                    </p>
 
-                    <dl className="mt-4 grid grid-cols-2 gap-2 text-xs">
-                      <div className="rounded-xl border border-white/10 bg-night-950/45 px-3 py-2">
-                        <dt className="text-[0.6rem] font-semibold tracking-[0.14em] text-white/45 uppercase">
-                          Entry
-                        </dt>
-                        <dd className="mt-0.5 text-sm font-semibold text-white">
-                          {formatNaira(game.feeKobo)}
-                        </dd>
+                    {configuredGame ? (
+                      <dl className="mt-4 grid grid-cols-2 gap-2 text-xs">
+                        <div className="rounded-xl border border-white/10 bg-night-950/45 px-3 py-2">
+                          <dt className="text-[0.6rem] font-semibold tracking-[0.14em] text-white/45 uppercase">
+                            Entry
+                          </dt>
+                          <dd className="mt-0.5 text-sm font-semibold text-white">
+                            {formatNaira(configuredGame.feeKobo)}
+                          </dd>
+                        </div>
+                        <div className="rounded-xl border border-white/10 bg-night-950/45 px-3 py-2">
+                          <dt className="text-[0.6rem] font-semibold tracking-[0.14em] text-white/45 uppercase">
+                            Slots
+                          </dt>
+                          <dd className="mt-0.5 text-sm font-semibold text-white">
+                            {configuredGame.capacity}
+                          </dd>
+                        </div>
+                      </dl>
+                    ) : (
+                      <div className="mt-4 rounded-xl border border-white/10 bg-night-950/45 px-3 py-2.5 text-xs leading-relaxed text-white/65">
+                        Entry fee and slot cap will be published with the season.
                       </div>
-                      <div className="rounded-xl border border-white/10 bg-night-950/45 px-3 py-2">
-                        <dt className="text-[0.6rem] font-semibold tracking-[0.14em] text-white/45 uppercase">
-                          Slots
-                        </dt>
-                        <dd className="mt-0.5 text-sm font-semibold text-white">{game.capacity}</dd>
-                      </div>
-                    </dl>
+                    )}
 
-                    <div className="mt-4">
-                      <div className="mb-1.5 flex items-center justify-between text-[0.7rem] text-white/60">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Users className="size-3.5" aria-hidden="true" />
-                          {game.entries} registered
-                        </span>
-                        <span className="tabular-nums">{Math.round(fill)}%</span>
+                    {showProgress && configuredGame ? (
+                      <div className="mt-4">
+                        <div className="mb-1.5 flex items-center justify-between text-[0.7rem] text-white/60">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Users className="size-3.5" aria-hidden="true" />
+                            {configuredGame.entries} registered
+                          </span>
+                          <span className="tabular-nums">{Math.round(fill)}%</span>
+                        </div>
+                        <Progress
+                          value={fill}
+                          label={`${meta.name} slots filled`}
+                          className="bg-night-950/50"
+                          barClassName="bg-white/80"
+                        />
                       </div>
-                      <Progress
-                        value={fill}
-                        label={`${meta.name} slots filled`}
-                        className="bg-night-950/50"
-                        barClassName="bg-white/80"
-                      />
-                    </div>
+                    ) : configuredGame ? (
+                      <p className="mt-4 text-[0.7rem] text-white/55">
+                        Registration has not opened for this game yet.
+                      </p>
+                    ) : null}
                   </div>
                 </article>
               </StaggerItem>
