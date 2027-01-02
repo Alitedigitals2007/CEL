@@ -160,7 +160,8 @@ export default async function AdminDashboardPage({
               <h2 className="font-display text-xl font-semibold tracking-tight text-ink">Danger zone</h2>
               <p className="mt-0.5 text-sm text-muted">Clears every non-admin table. Admins, roles, sessions and audit log are kept.</p>
             </div>
-            <form action={async (formData: FormData) => {
+            <form action={async (_formData: FormData) => {
+              "use server";
               await wipeDatabaseAction();
             }}>
               <Button type="submit" variant="danger-outline" size="sm">
