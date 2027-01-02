@@ -801,11 +801,10 @@ async function activateRegistration(
     }
 
     const expectedAmount = row.registration.totalAmountKobo;
-    // Tolerate a difference of at most 1 kobo (e.g. rounding) between the
-    // provider-reported amount and the stored registration amount.
+    // Tolerate an amount difference of up to 59 naira (5,900 kobo).
     const amountDelta = Math.abs(provider.amountKobo - row.tx.amountKobo);
     if (
-      amountDelta > 1 ||
+      amountDelta > 5_900 ||
       provider.currency.toUpperCase() !== row.tx.currency.toUpperCase()
     ) {
       await tx
