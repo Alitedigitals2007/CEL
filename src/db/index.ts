@@ -33,7 +33,9 @@ export async function getDb(): Promise<Database> {
 }
 
 async function createDb(): Promise<Database> {
-  const connectionString = process.env.DATABASE_URL?.trim();
+  // Neon/Postgres URLs are sometimes pasted with line breaks or indentation
+  // from dashboards; strip all whitespace before parsing.
+  const connectionString = process.env.DATABASE_URL?.replace(/\s+/g, "");
 
   if (connectionString) {
     const { Pool } = await import("pg");
