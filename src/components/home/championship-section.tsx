@@ -124,7 +124,7 @@ export function ChampionshipSection() {
                           className={
                             row.place === "1st"
                               ? "text-[0.68rem] font-bold text-night-950 tabular-nums"
-                              : "text-[0.68rem] font-bold text-white tabular-nums"
+                              : "text-[0.68rem] font-bold text-[#f8fafc] tabular-nums"
                           }
                         >
                           {row.points}

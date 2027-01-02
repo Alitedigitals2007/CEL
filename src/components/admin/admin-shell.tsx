@@ -33,6 +33,7 @@ import {
 import { toast } from "sonner";
 import { logoutAction } from "@/app/admin/actions";
 import { CelLogo, CelMark } from "@/components/brand/cel-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Drawer } from "@/components/ui/dialog";
 import {
   DropdownMenu,
@@ -361,6 +362,7 @@ export function AdminShell({
           </div>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <span className="hidden items-center gap-2 rounded-full border border-line bg-white/[0.03] px-3 py-1.5 text-xs text-muted md:flex">
               <span className="size-1.5 rounded-full bg-volt" aria-hidden="true" />
               {admin.isSuperAdmin ? "Super Admin" : primaryRole}

@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { ArrowUpRight, ShieldCheck, Sparkles, Timer, Trophy } from "lucide-react";
+import { ArrowUpRight, Sparkles } from "lucide-react";
 import { Hero } from "@/components/home/hero";
 import { GamesShowcase } from "@/components/home/games-showcase";
 import { HowItWorks } from "@/components/home/how-it-works";
 import { ChampionshipSection } from "@/components/home/championship-section";
-import { GameTicker, SeasonSpotlight } from "@/components/home/season-spotlight";
+
 import { Reveal } from "@/components/motion/reveal";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -16,23 +16,6 @@ import { toSeasonView } from "@/lib/seasons/public-view";
 
 export const dynamic = "force-dynamic";
 
-const PILLARS = [
-  {
-    icon: ShieldCheck,
-    title: "Fair by design",
-    body: "Every rule lives in the backend. Fixtures, standings, draws and points are calculated server-side and audit-logged.",
-  },
-  {
-    icon: Timer,
-    title: "Built for campus rhythm",
-    body: "Daily fixture drops at 8:00 PM, a 10:00 PM evidence deadline, and automatic approval so the league never stalls.",
-  },
-  {
-    icon: Trophy,
-    title: "A home for every season",
-    body: "Seasons are never deleted. Old brackets, results and champions stay online as part of the league's history.",
-  },
-];
 
 export default async function HomePage() {
   const season = await getFeaturedPublicSeason();
@@ -42,35 +25,9 @@ export default async function HomePage() {
   return (
     <>
       <Hero season={view} />
-      <GameTicker />
       <GamesShowcase season={view} />
       <HowItWorks />
       <ChampionshipSection />
-      <SeasonSpotlight season={view} />
-
-      {/* Principles */}
-      <section className="relative py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-4 md:grid-cols-3">
-            {PILLARS.map((pillar, index) => {
-              const Icon = pillar.icon;
-              return (
-                <Reveal key={pillar.title} delay={index * 0.07}>
-                  <div className="panel h-full rounded-2xl p-6">
-                    <span className="flex size-10 items-center justify-center rounded-xl border border-line bg-white/[0.04] text-volt">
-                      <Icon className="size-[1.15rem]" aria-hidden="true" />
-                    </span>
-                    <h3 className="font-display mt-4 text-lg font-semibold tracking-tight text-ink">
-                      {pillar.title}
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-muted">{pillar.body}</p>
-                  </div>
-                </Reveal>
-              );
-            })}
-          </div>
-        </div>
-      </section>
 
       {/* Final CTA */}
       <section className="relative pb-8 sm:pb-16">

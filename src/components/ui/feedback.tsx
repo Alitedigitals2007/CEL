@@ -87,7 +87,10 @@ export function Progress({
 export function TableWrap({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("overflow-x-auto rounded-2xl border border-line bg-white/[0.015]", className)}
+      className={cn(
+        "relative overflow-x-auto rounded-2xl border border-line bg-night-900/50 shadow-[0_24px_60px_-48px_rgba(0,0,0,0.9)]",
+        className,
+      )}
       {...props}
     />
   );
@@ -101,7 +104,7 @@ export function Th({ className, ...props }: React.ComponentProps<"th">) {
   return (
     <th
       className={cn(
-        "border-b border-line bg-white/[0.02] px-4 py-3 text-left text-[0.68rem] font-semibold tracking-[0.12em] whitespace-nowrap text-faint uppercase",
+        "border-b border-line bg-night-800/60 px-4 py-3.5 text-left text-[0.66rem] font-semibold tracking-[0.14em] whitespace-nowrap text-faint uppercase first:pl-5 last:pr-5",
         className,
       )}
       {...props}
@@ -110,7 +113,15 @@ export function Th({ className, ...props }: React.ComponentProps<"th">) {
 }
 
 export function Td({ className, ...props }: React.ComponentProps<"td">) {
-  return <td className={cn("border-t border-line/70 px-4 py-3 align-middle text-ink/90", className)} {...props} />;
+  return (
+    <td
+      className={cn(
+        "border-t border-line/60 px-4 py-3.5 align-middle text-ink/90 first:pl-5 last:pr-5",
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 /* -------------------------------- EmptyState -------------------------------- */

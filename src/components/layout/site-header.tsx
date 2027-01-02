@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { CelLogo } from "@/components/brand/cel-logo";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -106,6 +107,7 @@ export function SiteHeader({
         </nav>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle />
           <Button asChild size="sm" variant={registrationOpen ? "primary" : "secondary"} className="lg:hidden">
             <Link href={ctaHref}>{registrationOpen ? "Register" : "Season"}</Link>
           </Button>

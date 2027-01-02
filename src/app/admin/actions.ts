@@ -69,54 +69,62 @@ export async function loginAction(
     };
   }
 
-  const meta = await getRequestMeta();
-  const key = attemptKey(parsed.data.email, meta.ip);
-  const lock = await checkRateLimit(key, MAX_ATTEMPTS);
-  if (lock.limited) {
-    const minutes = Math.max(1, Math.ceil(lock.retryAfterMs / 60_000));
+  try {
+    const meta = await getRequestMeta();
+    const key = attemptKey(parsed.data.email, meta.ip);
+    const lock = await checkRateLimit(key, MAX_ATTEMPTS);
+    if (lock.limited) {
+      const minutes = Math.max(1, Math.ceil(lock.retryAfterMs / 60_000));
+      return {
+        ok: false,
+        error: `Too many failed attempts. Try again in about ${minutes} minute${minutes === 1 ? "" : "s"}.`,
+      };
+    }
+
+    const db = await getDb();
+    const email = parsed.data.email.trim().toLowerCase();
+    const [admin] = await db.select().from(admins).where(eq(admins.email, email)).limit(1);
+
+    if (!admin || !admin.isActive) {
+      await registerFailure(key);
+      return { ok: false, error: "Invalid email or password." };
+    }
+
+    const valid = await verifyPassword(parsed.data.password, admin.passwordHash);
+    if (!valid) {
+      await registerFailure(key);
+      return { ok: false, error: "Invalid email or password." };
+    }
+
+    await resetRateLimit(key);
+    const session = await createAdminSession(admin.id, {
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+    });
+    await setSessionCookie(session.token, session.expiresAt);
+
+    await db
+      .update(admins)
+      .set({ lastLoginAt: new Date(), updatedAt: new Date() })
+      .where(eq(admins.id, admin.id));
+
+    await logAudit({
+      adminId: admin.id,
+      action: "auth.login",
+      entityType: "admin",
+      entityId: admin.id,
+      summary: `${admin.name} signed in to the admin console`,
+      ip: meta.ip,
+    });
+
+    return { ok: true, data: { name: admin.name } };
+  } catch (error) {
+    console.error("[admin-login] sign-in failed", error);
     return {
       ok: false,
-      error: `Too many failed attempts. Try again in about ${minutes} minute${minutes === 1 ? "" : "s"}.`,
+      error: "Sign-in is temporarily unavailable. Please try again in a moment, or contact a platform admin if this persists.",
     };
   }
-
-  const db = await getDb();
-  const email = parsed.data.email.trim().toLowerCase();
-  const [admin] = await db.select().from(admins).where(eq(admins.email, email)).limit(1);
-
-  if (!admin || !admin.isActive) {
-    await registerFailure(key);
-    return { ok: false, error: "Invalid email or password." };
-  }
-
-  const valid = await verifyPassword(parsed.data.password, admin.passwordHash);
-  if (!valid) {
-    await registerFailure(key);
-    return { ok: false, error: "Invalid email or password." };
-  }
-
-  await resetRateLimit(key);
-  const session = await createAdminSession(admin.id, {
-    ip: meta.ip,
-    userAgent: meta.userAgent,
-  });
-  await setSessionCookie(session.token, session.expiresAt);
-
-  await db
-    .update(admins)
-    .set({ lastLoginAt: new Date(), updatedAt: new Date() })
-    .where(eq(admins.id, admin.id));
-
-  await logAudit({
-    adminId: admin.id,
-    action: "auth.login",
-    entityType: "admin",
-    entityId: admin.id,
-    summary: `${admin.name} signed in to the admin console`,
-    ip: meta.ip,
-  });
-
-  return { ok: true, data: { name: admin.name } };
 }
 
 export async function logoutAction(): Promise<void> {

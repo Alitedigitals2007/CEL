@@ -22,6 +22,7 @@ import {
 import { BottomSheet } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { CelMark } from "@/components/brand/cel-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 
 const PRIMARY_TABS = [
@@ -135,6 +136,11 @@ export function MobileNav({
               {registrationOpen ? "Register for the current season" : "Open the season hub"}
             </Link>
           </Button>
+
+          <div className="flex items-center justify-between rounded-xl border border-line bg-white/[0.03] px-3 py-2.5">
+            <span className="text-sm font-medium text-ink">Appearance</span>
+            <ThemeToggle showLabel className="border-0 bg-transparent" />
+          </div>
 
           {SHEET_SECTIONS.map((section) => (
             <div key={section.title}>

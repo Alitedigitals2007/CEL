@@ -13,6 +13,7 @@ import {
   admins,
   permissions,
 } from "@/db/schema";
+import { resolveAppUrl } from "@/lib/app-url";
 import { PERMISSION_KEYS, hasPermission } from "./permissions";
 
 export const SESSION_COOKIE_NAME = "cel_admin_session";
@@ -57,12 +58,17 @@ export async function createAdminSession(
   return { token, expiresAt };
 }
 
+function shouldUseSecureCookies(): boolean {
+  if (process.env.VERCEL === "1") return true;
+  return resolveAppUrl(process.env.NEXT_PUBLIC_APP_URL).startsWith("https://");
+}
+
 export async function setSessionCookie(token: string, expiresAt: Date): Promise<void> {
   const store = await cookies();
   store.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: shouldUseSecureCookies(),
     path: "/",
     expires: expiresAt,
   });

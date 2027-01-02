@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { loginAction } from "@/app/admin/actions";
 import { loginSchema, type LoginInput } from "@/lib/validation/season-setup";
 import { CelLogo, CelMark } from "@/components/brand/cel-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { FormField, Input } from "@/components/ui/input";
 
@@ -29,14 +30,21 @@ export function LoginForm() {
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError(null);
-    const result = await loginAction(values);
-    if (!result.ok) {
-      setServerError(result.error);
-      return;
+    try {
+      const result = await loginAction(values);
+      if (!result.ok) {
+        setServerError(result.error);
+        return;
+      }
+      toast.success(`Welcome back, ${result.data.name.split(" ")[0]}`);
+      router.replace("/admin");
+      router.refresh();
+    } catch (error) {
+      console.error("[admin-login] sign-in request failed", error);
+      setServerError(
+        "Sign-in could not be completed. Check your connection and try again in a moment.",
+      );
     }
-    toast.success(`Welcome back, ${result.data.name.split(" ")[0]}`);
-    router.replace("/admin");
-    router.refresh();
   });
 
   return (
@@ -79,6 +87,9 @@ export function LoginForm() {
 
       {/* Form panel */}
       <div className="relative flex flex-col justify-center px-4 py-12 sm:px-10 lg:px-14">
+        <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
+          <ThemeToggle />
+        </div>
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 lg:hidden">
           <div className="bg-grid absolute inset-0 opacity-50 [mask-image:linear-gradient(to_bottom,black,transparent_60%)]" />
           <div className="absolute -top-20 left-1/2 size-80 -translate-x-1/2 rounded-full bg-brand/25 blur-[100px]" />

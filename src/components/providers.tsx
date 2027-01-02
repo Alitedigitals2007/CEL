@@ -23,13 +23,12 @@ export function Providers({ children }: { children: ReactNode }) {
       <MotionConfig reducedMotion="user">
         {children}
         <Toaster
-          theme="dark"
           position="top-center"
           toastOptions={{
             style: {
-              background: "#0b1220",
-              border: "1px solid rgba(148,163,184,0.22)",
-              color: "#f3f6fb",
+              background: "var(--color-night-900)",
+              border: "1px solid var(--color-line-strong)",
+              color: "var(--color-ink)",
               borderRadius: "14px",
             },
           }}
