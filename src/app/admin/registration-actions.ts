@@ -4,6 +4,7 @@ import { getSessionAdmin } from "@/lib/auth/session";
 import {
   cancelRegistration,
   markPaymentFailed,
+  markPaymentPaidManually,
   refundPayment,
   runReservationCleanup,
   verifyPaymentAsAdmin,
@@ -33,6 +34,15 @@ export async function adminVerifyPaymentAction(
   const auth = await requireActor();
   if (!auth.ok) return { ok: false, error: auth.error };
   return verifyPaymentAsAdmin(auth.admin, reference);
+}
+
+export async function adminMarkPaymentPaidAction(
+  reference: string,
+  note: string,
+): Promise<ActionResult<{ status: string }>> {
+  const auth = await requireActor();
+  if (!auth.ok) return { ok: false, error: auth.error };
+  return markPaymentPaidManually(auth.admin, reference, note);
 }
 
 export async function adminMarkPaymentFailedAction(

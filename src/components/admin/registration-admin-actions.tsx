@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   adminMarkPaymentFailedAction,
+  adminMarkPaymentPaidAction,
   adminRefundPaymentAction,
   adminReleaseReservationsAction,
   adminVerifyPaymentAction,
@@ -101,6 +102,58 @@ export function AdminVerifyPaymentButton({ reference }: { reference: string }) {
     <Button type="button" variant="secondary" size="sm" loading={busy} onClick={verify}>
       Check with Paystack
     </Button>
+  );
+}
+
+export function MarkPaymentPaidButton({ reference }: { reference: string }) {
+  const router = useRouter();
+  const [open, setOpen] = React.useState(false);
+  const [note, setNote] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+
+  const mark = async () => {
+    setBusy(true);
+    try {
+      const result = await adminMarkPaymentPaidAction(reference, note.trim());
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success(`Payment ${reference} marked paid`);
+      setOpen(false);
+      router.refresh();
+    } catch {
+      toast.error("Could not mark the payment as paid.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <Button type="button" variant="success" size="sm" onClick={() => setOpen(true)}>
+        Mark paid
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Mark this payment as paid manually?"
+        description="The registration and game entries will be activated immediately without checking Paystack. Use this only after confirming cash, bank transfer or another offline payment."
+        confirmLabel="Mark as paid"
+        tone="primary"
+        loading={busy}
+        onConfirm={mark}
+      >
+        <FormField label="Reconciliation note" htmlFor={`paid-note-${reference}`} required>
+          <Input
+            id={`paid-note-${reference}`}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            placeholder="Cash payment received at venue, bank transfer confirmed…"
+          />
+        </FormField>
+      </ConfirmDialog>
+    </>
   );
 }
 

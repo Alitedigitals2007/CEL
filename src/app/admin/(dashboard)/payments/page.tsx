@@ -9,6 +9,7 @@ import {
 import {
   AdminVerifyPaymentButton,
   MarkPaymentFailedButton,
+  MarkPaymentPaidButton,
   RefundPaymentButton,
 } from "@/components/admin/registration-admin-actions";
 import { Badge } from "@/components/ui/badge";
@@ -148,7 +149,12 @@ export default async function AdminPaymentsPage({
                     </Td>
                     <Td className="text-right">
                       <div className="flex flex-wrap justify-end gap-2">
-                        {actionable && <AdminVerifyPaymentButton reference={row.reference} />}
+                        {actionable && (
+                          <>
+                            <AdminVerifyPaymentButton reference={row.reference} />
+                            <MarkPaymentPaidButton reference={row.reference} />
+                          </>
+                        )}
                         {row.status === "success" ? (
                           <RefundPaymentButton reference={row.reference} />
                         ) : (

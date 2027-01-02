@@ -24,7 +24,7 @@ import {
   isPaystackConfigured,
   refundPaystackTransaction,
 } from "@/lib/payments/paystack";
-import { releaseExpiredReservations, verifyPayment } from "./registration-service";
+import { activateManualPayment, releaseExpiredReservations, verifyPayment } from "./registration-service";
 
 export interface AdminRegistrationRow {
   id: string;
@@ -505,6 +505,60 @@ export async function verifyPaymentAsAdmin(
   } catch (error) {
     console.error("[admin-payments] verify failed", error);
     return { ok: false, error: "Could not verify the payment. Please try again." };
+  }
+}
+
+export async function markPaymentPaidManually(
+  actor: SessionAdmin,
+  reference: string,
+  note: string,
+): Promise<ActionResult<{ status: string }>> {
+  if (!hasPermission(actor, "payments.manage")) {
+    return { ok: false, error: "You do not have permission to manage payments." };
+  }
+  const trimmed = note.trim();
+  if (trimmed.length < 3) {
+    return { ok: false, error: "Enter a short note explaining how this payment was received." };
+  }
+  try {
+    const db = await getDb();
+    const [payment] = await db
+      .select()
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.reference, reference))
+      .limit(1);
+    if (!payment) return { ok: false, error: "Payment reference not found." };
+
+    const result = await activateManualPayment(reference, {
+      adminId: actor.id,
+      adminName: actor.name,
+      note: trimmed,
+    });
+    if (!result.ok) return result;
+
+    await db.insert(paymentReconciliations).values({
+      seasonId: payment.seasonId,
+      adminId: actor.id,
+      reference,
+      status: "success",
+      note: `Marked paid manually: ${trimmed}`,
+      amountDifferenceKobo: 0,
+    });
+
+    await logAudit({
+      adminId: actor.id,
+      seasonId: payment.seasonId,
+      action: "payment.marked_paid_manually",
+      entityType: "payment",
+      entityId: payment.id,
+      summary: `Marked payment ${reference} as paid manually`,
+      metadata: { reference, note: trimmed },
+    });
+
+    return { ok: true, data: { status: "success" } };
+  } catch (error) {
+    console.error("[admin-payments] manual paid error", error);
+    return { ok: false, error: "Could not mark the payment as paid. Please try again." };
   }
 }
 

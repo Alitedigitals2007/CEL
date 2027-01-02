@@ -1121,6 +1121,70 @@ export async function verifyPayment(reference: string): Promise<VerifyPaymentOut
   }
 }
 
+/**
+ * Mark a pending registration as paid without contacting Paystack (for cash,
+ * bank transfer or other offline payments confirmed by an administrator).
+ */
+export async function activateManualPayment(
+  reference: string,
+  meta: { adminId: string; adminName: string; note: string },
+): Promise<VerifyPaymentOutcome> {
+  if (!reference || reference.length > 160) {
+    return { ok: false, error: "Missing payment reference." };
+  }
+  try {
+    const db = await getDb();
+    const [txRow] = await db
+      .select()
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.reference, reference))
+      .limit(1);
+    if (!txRow) return { ok: false, error: "Payment reference not found." };
+
+    const [registration] = await db
+      .select()
+      .from(registrations)
+      .where(eq(registrations.id, txRow.registrationId))
+      .limit(1);
+    if (!registration) return { ok: false, error: "Registration not found." };
+
+    if (registration.status === "active") {
+      const summary = await getRegistrationSummaryByReference(reference);
+      return { ok: true, data: { status: "active", summary } };
+    }
+    if (registration.status !== "pending_payment") {
+      return {
+        ok: false,
+        error: "Only registrations awaiting payment can be marked paid manually.",
+      };
+    }
+
+    await activateRegistration(reference, {
+      amountKobo: txRow.amountKobo,
+      currency: txRow.currency,
+      paidAt: new Date(),
+      channel: "manual",
+      raw: {
+        manual: {
+          note: meta.note,
+          adminId: meta.adminId,
+          adminName: meta.adminName,
+          markedAt: new Date().toISOString(),
+        },
+      },
+    });
+
+    const summary = await getRegistrationSummaryByReference(reference);
+    return { ok: true, data: { status: "active", summary } };
+  } catch (error) {
+    if (error instanceof ServiceError) {
+      return { ok: false, error: error.message };
+    }
+    console.error("[registration] manual payment activation failed", error);
+    return { ok: false, error: "Could not mark the payment as paid. Please try again." };
+  }
+}
+
 export async function handlePaymentWebhook(input: {
   eventType: string;
   reference: string | null;
