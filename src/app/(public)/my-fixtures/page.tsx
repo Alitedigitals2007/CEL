@@ -40,10 +40,11 @@ export const metadata = {
     "Your CEL player profile, fixtures, results and game entries — all in one place.",
 };
 
-function FixtureRow({
+const GAME_ORDER = ["efootball", "dls", "codm", "freefire"] as const;
+
+function FixtureCard({
   fixture,
   fullName,
-  isLast,
 }: {
   fixture: {
     id: string;
@@ -65,7 +66,6 @@ function FixtureRow({
     complaintsEnabled: boolean;
   };
   fullName: string;
-  isLast?: boolean;
 }) {
   const meta = getGameMeta(fixture.gameKey);
   const Icon = meta.icon;
@@ -75,17 +75,13 @@ function FixtureRow({
     <div
       key={fixture.id}
       className="panel rounded-xl border border-white/10 bg-night-900/40 p-4 hover:border-white/20 transition-all duration-200 group animate-fade-up"
-      style={{ animationDelay: `${0.2 + (isLast ? 0 : 0.04) * 0}s` }}
     >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:justify-between sm:items-center">
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:justify-between sm:items-center">
         <div className="flex items-center gap-2">
           <Badge variant="brand" size="sm">
             {fixture.stage.toUpperCase()}
           </Badge>
-          <Badge
-            variant={fixture.status === "approved" ? "success" : "warning"}
-            size="sm"
-          >
+          <Badge variant={released ? "volt" : "outline"} size="sm">
             {fixture.status.replaceAll("_", " ").toUpperCase()}
           </Badge>
         </div>
@@ -95,7 +91,11 @@ function FixtureRow({
               {fixture.officialResult.homeScore}-{fixture.officialResult.awayScore}
             </span>
           ) : (
-            <span className="font-mono text-xs text-faint">Pending</span>
+            released ? (
+              <span className="font-mono text-xs text-faint">Pending</span>
+            ) : (
+              <span className="font-mono text-xs text-muted">Not started</span>
+            )
           )}
         </div>
       </div>
@@ -105,14 +105,12 @@ function FixtureRow({
             <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04]">
               <Icon className="size-4" aria-hidden="true" style={{ color: meta.accentHex }} />
             </div>
-            <p className="mt-0 text-lg font-semibold text-ink leading-tight">
-              {meta.name}
-            </p>
+            <p className="mt-0 text-lg font-semibold text-ink leading-tight">{meta.name}</p>
           </div>
           <p className="mt-1 text-xs text-muted">
             {fixture.opponentName
               ? `${fixture.home ? "vs" : "at"} ${fixture.opponentName}`
-              : "Opponent"}
+              : "Opponent TBC"}
           </p>
           <p className="text-[0.62rem] text-muted flex items-center gap-1">
             {fixture.scheduledDate}
@@ -125,7 +123,7 @@ function FixtureRow({
           </p>
         </div>
         <div className="flex flex-col items-end sm:items-start gap-2">
-          {fixture.opponentName && fixture.opponentWhatsapp && (
+          {released && fixture.opponentName && fixture.opponentWhatsapp && (
             <ContactOpponentButton
               opponentName={fixture.opponentName}
               opponentWhatsapp={fixture.opponentWhatsapp}
@@ -216,9 +214,18 @@ export default async function MyFixturesPage() {
   const fullName = data.participant.fullName;
   const firstName = fullName.split(" ")[0];
 
-  const releasedFixtures = data.fixtures.filter(
-    (f) => f.status === "released" || f.status === "awaiting_result" || f.status === "result_submitted" || f.status === "approved",
+  const fixturesByGame = new Map<string, (typeof data.fixtures)[number][]>();
+  for (const f of data.fixtures) {
+    const list = fixturesByGame.get(f.gameKey) ?? [];
+    list.push(f);
+    fixturesByGame.set(f.gameKey, list);
+  }
+
+  const orderedGames = GAME_ORDER.filter((k) => fixturesByGame.has(k));
+  const otherGames = [...fixturesByGame.keys()].filter(
+    (k) => !GAME_ORDER.includes(k as (typeof GAME_ORDER)[number]),
   );
+  const gameKeys = [...orderedGames, ...otherGames];
 
   return (
     <>
@@ -270,10 +277,10 @@ export default async function MyFixturesPage() {
 
           {/* Stats Row */}
           <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[data.fixtures.length, data.registrations.length, releasedFixtures.length, data.fixtures.filter((f) => f.status === "approved").length].map(
+            {[data.fixtures.length, data.registrations.length, gameKeys.length, data.fixtures.filter((f) => f.status === "approved").length].map(
               (value, i) => {
-                const labels = ["Fixtures", "Registrations", "Live", "Completed"];
-                const icons = [CalendarClock, UserRound, Zap, Trophy];
+                const labels = ["Fixtures", "Registrations", "Games", "Completed"];
+                const icons = [CalendarClock, UserRound, Gamepad2, Trophy];
                 const Icon = icons[i];
                 return (
                   <div key={i} className="panel rounded-2xl p-5 flex items-center gap-3 animate-fade-up" style={{ animationDelay: `${i * 0.08}s` }}>
@@ -292,22 +299,50 @@ export default async function MyFixturesPage() {
             )}
           </div>
 
-          {/* Fixtures */}
-          {releasedFixtures.length > 0 ? (
+          {/* Fixtures grouped by game */}
+          {gameKeys.length > 0 ? (
             <>
               <div className="mt-10 animate-fade-up" style={{ animationDelay: "0.15s" }}>
-                <div className="flex items-end justify-between gap-3">
-                  <div>
-                    <p className="eyebrow">Fixtures</p>
-                    <h2 className="heading-display mt-2 text-2xl font-bold text-ink sm:text-3xl">
-                      All games
-                    </h2>
-                  </div>
+                <div>
+                  <p className="eyebrow">Fixtures</p>
+                  <h2 className="heading-display mt-2 text-2xl font-bold text-ink sm:text-3xl">
+                    Your matches
+                  </h2>
                 </div>
-                <div className="mt-5 grid gap-3">
-                  {releasedFixtures.map((fixture, idx) => (
-                    <FixtureRow key={fixture.id} fixture={fixture} fullName={fullName} />
-                  ))}
+                <div className="mt-5 space-y-4">
+                  {gameKeys.map((gameKey) => {
+                    const rows = fixturesByGame.get(gameKey)!;
+                    const meta = getGameMeta(gameKey);
+                    const Icon = meta.icon;
+                    const releasedCount = rows.filter((f) => f.status !== "scheduled").length;
+                    return (
+                      <div
+                        key={gameKey}
+                        className="panel rounded-3xl p-5 sm:p-6 overflow-hidden relative animate-fade-up"
+                        style={{ animationDelay: `${0.25 + gameKeys.indexOf(gameKey) * 0.08}s` }}
+                      >
+                        <div className="absolute top-0 right-0 size-16 rounded-bl-2xl bg-volt/5" />
+                        <div className="mb-4 flex items-center gap-2.5">
+                          <div className="relative flex size-9 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04]">
+                            <Icon className="size-5" aria-hidden="true" style={{ color: meta.accentHex }} />
+                          </div>
+                          <div>
+                            <h3 className="font-display text-lg font-semibold tracking-tight text-ink">
+                              {meta.name}
+                            </h3>
+                            <p className="text-[0.64rem] text-muted uppercase tracking-[0.18em]">
+                              {rows.length} match{rows.length !== 1 ? "es" : ""} · {releasedCount} live
+                            </p>
+                          </div>
+                        </div>
+                        <div className="space-y-2">
+                          {rows.map((fixture) => (
+                            <FixtureCard key={fixture.id} fixture={fixture} fullName={fullName} />
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </>
@@ -316,7 +351,7 @@ export default async function MyFixturesPage() {
               className="mt-10 animate-fade-up"
               icon={<Swords className="size-5" aria-hidden="true" />}
               title="No fixtures yet"
-              description="Fixtures will appear here once matches are released by the organising team."
+              description="Fixtures will appear here once matches are generated and released."
               action={
                 <Button asChild variant="secondary">
                   <Link href="/rules">Read the competition rules</Link>
@@ -424,8 +459,7 @@ export default async function MyFixturesPage() {
           <div className="mt-10 flex items-center gap-2 border-t border-line pt-6 text-xs leading-relaxed text-faint">
             <Shield className="size-4 shrink-0 text-volt" aria-hidden="true" />
             <span>
-              Pending results never appear publicly. Only official, approved results feed standings and
-              championship points.
+              Opponent names and contact details only appear once a fixture is released.
             </span>
           </div>
         </div>
