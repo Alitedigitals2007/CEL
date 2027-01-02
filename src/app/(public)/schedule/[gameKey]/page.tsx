@@ -5,7 +5,6 @@ import { PageHero } from "@/components/public/page-hero";
 import { getDb } from "@/db";
 import { seasonGames } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { getFeaturedSeasonView } from "@/lib/seasons/page-data";
 import { listPublicFixtures } from "@/lib/seasons/public-competition";
 import { EmptyState } from "@/components/ui/feedback";
 import { Badge } from "@/components/ui/badge";
@@ -53,22 +52,21 @@ export default async function GameSchedulePage({
 }) {
   const { gameKey } = await params;
   const meta = getGameMeta(gameKey);
-  const view = await getFeaturedSeasonView();
-  const seasonId = view?.id ?? "";
 
   const db = await getDb();
-  const [gameRow] = seasonId
-    ? await db
-        .select({ gameKey: seasonGames.gameKey, name: seasonGames.name, enabled: seasonGames.enabled })
-        .from(seasonGames)
-        .where(eq(seasonGames.seasonId, seasonId))
-    : [];
 
-  if (!gameRow || gameRow.gameKey !== gameKey) notFound();
+  // Find any season that has this game enabled (not dependent on featured season).
+  const [gameRow] = await db
+    .select({ gameKey: seasonGames.gameKey, name: seasonGames.name, enabled: seasonGames.enabled, seasonId: seasonGames.seasonId })
+    .from(seasonGames)
+    .where(eq(seasonGames.gameKey, gameKey))
+    .limit(1);
 
-  const fixtures = seasonId
-    ? await listPublicFixtures(seasonId).then((rows) => rows.filter((r) => r.gameKey === gameKey))
-    : [];
+  if (!gameRow) notFound();
+
+  const fixtures = await listPublicFixtures(gameRow.seasonId).then((rows) =>
+    rows.filter((r) => r.gameKey === gameKey),
+  );
 
   return (
     <>
@@ -112,7 +110,7 @@ export default async function GameSchedulePage({
                 return (
                   <div
                     key={f.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-night-900/40 p-3 hover:border-white/20 transition-colors"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-night-900/40 p-3 hover:border-white/20 transition-all duration-200 group"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
