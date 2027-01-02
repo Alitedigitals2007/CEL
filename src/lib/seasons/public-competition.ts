@@ -4,6 +4,7 @@ import { getDb } from "@/db";
 import {
   bracketMatches,
   bracketStages,
+  championshipScores,
   fixtures,
   groups,
   groupMembers,
@@ -11,6 +12,7 @@ import {
   knockoutDraws,
   officialResults,
   overallLeaderboards,
+  participantGameEntries,
   participants,
 } from "@/db/schema";
 
@@ -256,61 +258,169 @@ export async function listPublicOfficialResults(seasonId: string, limit = 100): 
   }
 }
 
-export interface PublicBracketStage {
-  name: string;
-  stageOrder: number;
-  matches: Array<{
-    id: string;
-    position: number;
-    homeName: string | null;
-    awayName: string | null;
-    homeScore: number | null;
-    awayScore: number | null;
-    status: string;
-  }>;
+export interface PublicBracketMatch {
+  id: string;
+  position: number;
+  homeName: string | null;
+  awayName: string | null;
+  homeScore: number | null;
+  awayScore: number | null;
+  status: string;
 }
 
-export async function listPublicBrackets(seasonId: string): Promise<PublicBracketStage[]> {
+export interface PublicBracketStage {
+  id: string;
+  name: string;
+  stageOrder: number;
+  matches: PublicBracketMatch[];
+}
+
+export interface PublicGameBracket {
+  drawId: string;
+  gameKey: string;
+  version: number;
+  bracketSize: number;
+  participantCount: number;
+  publishedAt: Date | null;
+  stages: PublicBracketStage[];
+}
+
+export async function listPublicBrackets(seasonId: string): Promise<PublicGameBracket[]> {
   try {
     const db = await getDb();
+    const drawRows = await db
+      .select({
+        id: knockoutDraws.id,
+        gameKey: knockoutDraws.gameKey,
+        version: knockoutDraws.version,
+        bracketSize: knockoutDraws.bracketSize,
+        participantCount: knockoutDraws.participantCount,
+        publishedAt: knockoutDraws.publishedAt,
+        createdAt: knockoutDraws.createdAt,
+      })
+      .from(knockoutDraws)
+      .where(
+        and(
+          eq(knockoutDraws.seasonId, seasonId),
+          inArray(knockoutDraws.status, ["published", "completed"]),
+        ),
+      )
+      .orderBy(desc(knockoutDraws.version), desc(knockoutDraws.createdAt));
+
+    // Latest published draw per game only.
+    const latestByGame = new Map<string, (typeof drawRows)[number]>();
+    for (const draw of drawRows) {
+      if (!latestByGame.has(draw.gameKey)) latestByGame.set(draw.gameKey, draw);
+    }
+    const draws = [...latestByGame.values()].sort((a, b) => a.gameKey.localeCompare(b.gameKey));
+    if (draws.length === 0) return [];
+
+    const drawIds = draws.map((d) => d.id);
+    const stageRows = await db
+      .select({
+        id: bracketStages.id,
+        drawId: bracketStages.drawId,
+        name: bracketStages.name,
+        stageOrder: bracketStages.stageOrder,
+      })
+      .from(bracketStages)
+      .where(inArray(bracketStages.drawId, drawIds))
+      .orderBy(bracketStages.stageOrder);
+
     const matchRows = await db
       .select({
         id: bracketMatches.id,
-        gameKey: bracketMatches.gameKey,
+        drawId: bracketMatches.drawId,
         stageId: bracketMatches.stageId,
         position: bracketMatches.bracketPosition,
         status: bracketMatches.status,
         homeScore: bracketMatches.homeScore,
         awayScore: bracketMatches.awayScore,
+        homeEntryId: bracketMatches.homeEntryId,
+        awayEntryId: bracketMatches.awayEntryId,
       })
       .from(bracketMatches)
-      .where(eq(bracketMatches.seasonId, seasonId))
+      .where(inArray(bracketMatches.drawId, drawIds))
       .orderBy(bracketMatches.bracketPosition);
 
-    const stageRows = await db
-      .select({ id: bracketStages.id, name: bracketStages.name, stageOrder: bracketStages.stageOrder })
-      .from(bracketStages)
-      .where(eq(bracketStages.seasonId, seasonId))
-      .orderBy(bracketStages.stageOrder);
+    const entryIds = [
+      ...new Set(
+        matchRows
+          .flatMap((m) => [m.homeEntryId, m.awayEntryId])
+          .filter((v): v is string => Boolean(v)),
+      ),
+    ];
+    const nameRows = entryIds.length
+      ? await db
+          .select({ entryId: participantGameEntries.id, fullName: participants.fullName })
+          .from(participantGameEntries)
+          .innerJoin(participants, eq(participantGameEntries.participantId, participants.id))
+          .where(inArray(participantGameEntries.id, entryIds))
+      : [];
+    const names = new Map(nameRows.map((r) => [r.entryId, r.fullName]));
 
-    const stages: PublicBracketStage[] = stageRows.map((s) => ({
-      name: s.name,
-      stageOrder: s.stageOrder,
-      matches: matchRows
-        .filter((m) => m.stageId === s.id)
-        .map((m) => ({
-          id: m.id,
-          position: m.position,
-          homeName: null,
-          awayName: null,
-          homeScore: m.homeScore,
-          awayScore: m.awayScore,
-          status: m.status,
-        })),
-    }));
-    return stages;
+    return draws.map((draw) => {
+      const stages: PublicBracketStage[] = stageRows
+        .filter((s) => s.drawId === draw.id)
+        .map((s) => ({
+          id: s.id,
+          name: s.name,
+          stageOrder: s.stageOrder,
+          matches: matchRows
+            .filter((m) => m.stageId === s.id)
+            .map((m) => ({
+              id: m.id,
+              position: m.position,
+              homeName: m.homeEntryId ? names.get(m.homeEntryId) ?? null : null,
+              awayName: m.awayEntryId ? names.get(m.awayEntryId) ?? null : null,
+              homeScore: m.homeScore,
+              awayScore: m.awayScore,
+              status: m.status,
+            })),
+        }));
+      return {
+        drawId: draw.id,
+        gameKey: draw.gameKey,
+        version: draw.version,
+        bracketSize: draw.bracketSize,
+        participantCount: draw.participantCount,
+        publishedAt: draw.publishedAt,
+        stages,
+      };
+    });
   } catch (error) {
     console.error("[public-competition] brackets unavailable", error);
+    return [];
+  }
+}
+
+export interface PublicChampionshipScoreRow {
+  gameKey: string;
+  participantId: string;
+  fullName: string;
+  position: number;
+  points: number;
+}
+
+export async function listPublicChampionshipScores(
+  seasonId: string,
+): Promise<PublicChampionshipScoreRow[]> {
+  try {
+    const db = await getDb();
+    return await db
+      .select({
+        gameKey: championshipScores.gameKey,
+        participantId: championshipScores.participantId,
+        fullName: participants.fullName,
+        position: championshipScores.position,
+        points: championshipScores.points,
+      })
+      .from(championshipScores)
+      .innerJoin(participants, eq(championshipScores.participantId, participants.id))
+      .where(eq(championshipScores.seasonId, seasonId))
+      .orderBy(championshipScores.gameKey, championshipScores.position);
+  } catch (error) {
+    console.error("[public-competition] championship scores unavailable", error);
     return [];
   }
 }

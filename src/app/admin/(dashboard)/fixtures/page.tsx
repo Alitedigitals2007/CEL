@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { CalendarDays } from "lucide-react";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { requirePermissionPage } from "@/lib/auth/session";
-import { seasons } from "@/db/schema/seasons";
-import { seasonGames } from "@/db/schema";
+import { participants, seasonGames, seasons } from "@/db/schema";
 import { fixtures } from "@/db/schema/competition";
 import { EmptyState, Table, TableWrap, Td, Th } from "@/components/ui/feedback";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { generateGroupFixturesAction, releaseFixturesAction } from "@/app/admin/competition-actions";
 
@@ -23,10 +23,11 @@ export default async function AdminFixturesPage({
   const { seasonId: selSeasonId, gameKey: selGameKey } = await searchParams;
   const db = await getDb();
 
-  const [selectedSeason] = selSeasonId
-    ? await db.select().from(seasons).where(eq(seasons.id, selSeasonId)).limit(1)
-    : [undefined];
-  const seasonId = selSeasonId || selectedSeason?.id || "";
+  const seasonRows = await db
+    .select({ id: seasons.id, name: seasons.name })
+    .from(seasons)
+    .orderBy(seasons.seasonNumber);
+  const seasonId = selSeasonId ?? seasonRows[0]?.id ?? "";
 
   const gameRows = seasonId
     ? await db
@@ -35,14 +36,30 @@ export default async function AdminFixturesPage({
         .where(eq(seasonGames.seasonId, seasonId))
         .orderBy(seasonGames.sortOrder)
     : [];
+  const gameKey = selGameKey ?? gameRows[0]?.gameKey ?? "";
 
-  const fixtureRows = seasonId && selGameKey
+  const fixtureRows = seasonId && gameKey
     ? await db
         .select()
         .from(fixtures)
-        .where(and(eq(fixtures.seasonId, seasonId), eq(fixtures.gameKey, selGameKey)))
-        .orderBy(fixtures.scheduledDate)
+        .where(and(eq(fixtures.seasonId, seasonId), eq(fixtures.gameKey, gameKey)))
+        .orderBy(fixtures.scheduledDate, fixtures.matchNumber)
     : [];
+
+  const participantIds = [
+    ...new Set(
+      fixtureRows
+        .flatMap((f) => [f.homeParticipantId, f.awayParticipantId])
+        .filter((v): v is string => Boolean(v)),
+    ),
+  ];
+  const nameRows = participantIds.length
+    ? await db
+        .select({ id: participants.id, fullName: participants.fullName })
+        .from(participants)
+        .where(inArray(participants.id, participantIds))
+    : [];
+  const names = new Map(nameRows.map((r) => [r.id, r.fullName]));
 
   return (
     <div className="space-y-7">
@@ -51,23 +68,33 @@ export default async function AdminFixturesPage({
         <h1 className="heading-display mt-2 text-3xl font-bold text-ink sm:text-4xl">Fixtures</h1>
         <p className="mt-2 max-w-2xl text-sm text-muted">
           Round-robin fixtures per game. Generate fixtures after groups are allocated, then release
-          them daily so players can play.
+          them daily so players can play. Daily automatic release also runs through the maintenance cron.
         </p>
       </div>
 
       <form method="get" className="grid gap-4 rounded-2xl border border-line bg-white/[0.02] p-4 sm:grid-cols-4">
         <div>
           <label htmlFor="season" className="mb-1.5 block text-[0.8rem] font-medium text-ink/90">Season</label>
-          <select id="season" name="seasonId" className="w-full rounded-xl border border-line-strong bg-night-900/70 px-3.5 py-2.5 text-sm text-ink">
+          <select
+            id="season"
+            name="seasonId"
+            defaultValue={seasonId}
+            className="w-full rounded-xl border border-line-strong bg-night-900/70 px-3.5 py-2.5 text-sm text-ink"
+          >
             <option value="">Select season</option>
-            {gameRows.map((g) => (
-              <option key={g.seasonId} value={g.seasonId}>{g.name}</option>
+            {seasonRows.map((s) => (
+              <option key={s.id} value={s.id}>{s.name}</option>
             ))}
           </select>
         </div>
         <div>
           <label htmlFor="game" className="mb-1.5 block text-[0.8rem] font-medium text-ink/90">Game</label>
-          <select id="game" name="gameKey" className="w-full rounded-xl border border-line-strong bg-night-900/70 px-3.5 py-2.5 text-sm text-ink">
+          <select
+            id="game"
+            name="gameKey"
+            defaultValue={gameKey}
+            className="w-full rounded-xl border border-line-strong bg-night-900/70 px-3.5 py-2.5 text-sm text-ink"
+          >
             <option value="">Select game</option>
             {gameRows.map((g) => (
               <option key={g.gameKey} value={g.gameKey}>{g.name}</option>
@@ -79,29 +106,27 @@ export default async function AdminFixturesPage({
         </div>
       </form>
 
-      <div className="flex flex-wrap gap-3">
-        {(selSeasonId && selGameKey ? (
-          <>
-            <form
-              action={async () => {
-                "use server";
-                await generateGroupFixturesAction({ seasonId: selSeasonId, gameKey: selGameKey, groupIds: [] });
-              }}
-            >
-              <Button type="submit" variant="primary" size="sm">Generate fixtures</Button>
-            </form>
-            <form
-              action={async () => {
-                "use server";
-                const today = new Date().toISOString().slice(0, 10);
-                await releaseFixturesAction({ seasonId: selSeasonId, releaseDate: today });
-              }}
-            >
-              <Button type="submit" variant="secondary" size="sm">Release today</Button>
-            </form>
-          </>
-        ) : null)}
-      </div>
+      {seasonId && gameKey && (
+        <div className="flex flex-wrap gap-3">
+          <form
+            action={async () => {
+              "use server";
+              await generateGroupFixturesAction({ seasonId, gameKey, groupIds: [] });
+            }}
+          >
+            <Button type="submit" variant="primary" size="sm">Generate fixtures</Button>
+          </form>
+          <form
+            action={async () => {
+              "use server";
+              const today = new Date().toISOString().slice(0, 10);
+              await releaseFixturesAction({ seasonId, releaseDate: today });
+            }}
+          >
+            <Button type="submit" variant="secondary" size="sm">Release today</Button>
+          </form>
+        </div>
+      )}
 
       <div className="mt-8">
         <p className="mb-4 text-sm text-muted">{fixtureRows.length} fixtures</p>
@@ -113,6 +138,7 @@ export default async function AdminFixturesPage({
               <thead>
                 <tr>
                   <Th>Date</Th>
+                  <Th>Round</Th>
                   <Th>Home</Th>
                   <Th>Away</Th>
                   <Th>Status</Th>
@@ -121,10 +147,15 @@ export default async function AdminFixturesPage({
               <tbody>
                 {fixtureRows.map((f) => (
                   <tr key={f.id} className="transition-colors hover:bg-white/[0.02]">
-                    <Td>{f.scheduledDate}</Td>
-                    <Td>{f.homeParticipantId ?? "—"}</Td>
-                    <Td>{f.awayParticipantId ?? "—"}</Td>
-                    <Td>{f.status}</Td>
+                    <Td className="whitespace-nowrap text-xs">{f.scheduledDate}</Td>
+                    <Td className="text-xs text-muted">
+                      {f.stage} · R{f.roundNumber}
+                    </Td>
+                    <Td>{f.homeParticipantId ? names.get(f.homeParticipantId) ?? f.homeParticipantId : "—"}</Td>
+                    <Td>{f.awayParticipantId ? names.get(f.awayParticipantId) ?? f.awayParticipantId : "—"}</Td>
+                    <Td>
+                      <Badge variant="outline" size="sm">{f.status.replaceAll("_", " ")}</Badge>
+                    </Td>
                   </tr>
                 ))}
               </tbody>

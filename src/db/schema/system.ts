@@ -2,6 +2,7 @@ import {
   bigint,
   boolean,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -36,6 +37,21 @@ export const backgroundJobRuns = pgTable(
     metadata: jsonb("metadata").$type<Record<string, unknown>>(),
   },
   (t) => [index("background_job_runs_job_idx").on(t.jobKey, t.startedAt)],
+);
+
+/**
+ * Durable, cross-instance rate limiting state (login attempts, player lookup).
+ * Keys are scoped by the caller (e.g. "admin-login:<email>|<ip>").
+ */
+export const rateLimitAttempts = pgTable(
+  "rate_limit_attempts",
+  {
+    key: text("key").primaryKey(),
+    count: integer("count").notNull().default(0),
+    resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("rate_limit_attempts_reset_idx").on(t.resetAt)],
 );
 
 export const systemEvents = pgTable(

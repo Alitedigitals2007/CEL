@@ -15,6 +15,7 @@ import {
   PlayerLookupForm,
   PlayerSignOutButton,
 } from "@/components/public/player-portal-forms";
+import { PlayerFixtureActions } from "@/components/public/player-fixture-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback";
@@ -149,8 +150,9 @@ export default async function MyFixturesPage() {
                 return (
                   <article
                     key={fixture.id}
-                    className="panel flex flex-col gap-4 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+                    className="panel flex flex-col gap-4 rounded-2xl p-4 sm:p-5"
                   >
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-start gap-3.5">
                       <span
                         className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04]"
@@ -191,6 +193,22 @@ export default async function MyFixturesPage() {
                         deadlineAt={fixture.deadlineAt ? formatDateTime(fixture.deadlineAt) : null}
                       />
                     )}
+                    </div>
+                    <PlayerFixtureActions
+                      fixtureId={fixture.id}
+                      seasonId={fixture.seasonId}
+                      gameName={fixture.gameName}
+                      myName={data.participant.fullName}
+                      opponentName={fixture.opponentName}
+                      home={fixture.home}
+                      status={fixture.status}
+                      mySubmission={fixture.mySubmission}
+                      opponentSubmission={fixture.opponentSubmission}
+                      officialResult={fixture.officialResult}
+                      hasOpenComplaint={fixture.hasOpenComplaint}
+                      evidenceRequired={fixture.evidenceRequired}
+                      complaintsEnabled={fixture.complaintsEnabled}
+                    />
                   </article>
                 );
               })}

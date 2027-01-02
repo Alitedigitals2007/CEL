@@ -15,6 +15,13 @@
       "when": 1798746859117,
       "tag": "0001_add_registration_selections",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798850000278,
+      "tag": "0002_add_rate_limit_attempts",
+      "breakpoints": true
     }
   ]
 }

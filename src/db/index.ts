@@ -45,6 +45,12 @@ async function createDb(): Promise<Database> {
     return drizzlePg(pool, { schema }) as Database;
   }
 
+  if (process.env.VERCEL) {
+    throw new Error(
+      "DATABASE_URL is required when running on Vercel. Add your Neon PostgreSQL connection string to the project's environment variables.",
+    );
+  }
+
   if (!isLocalDatabaseAllowed()) {
     throw new Error(
       "DATABASE_URL is not configured. Add your Neon PostgreSQL connection string to .env.local and restart the server.",

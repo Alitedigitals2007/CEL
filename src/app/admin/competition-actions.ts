@@ -5,7 +5,8 @@ import {
   createGroups as createGroupsService,
   assignGroupMembers as assignGroupMembersService,
 } from "@/lib/competition/groups";
-import { generateGroupFixtures as generateGroupFixturesService, releaseFixturesForDate } from "@/lib/competition/fixtures";
+import { generateFixturesForGame, generateGroupFixtures as generateGroupFixturesService, releaseFixturesForDate } from "@/lib/competition/fixtures";
+import { calculateGameChampionship } from "@/lib/competition/championship";
 import {
   approveSubmissionAsAdmin,
   rejectSubmissionAsAdmin,
@@ -52,12 +53,10 @@ export async function generateGroupFixturesAction(input: {
 }): Promise<ActionResult<{ fixtureIds: string[] }>> {
   const auth = await requireActor();
   if (!auth.ok) return { ok: false, error: auth.error };
-  return generateGroupFixturesService(
-    input.seasonId,
-    input.gameKey,
-    input.groupIds,
-    { groupStageDays: 20, dailyFixtureReleaseTime: "20:00", dailyMatchDeadline: "22:00", timezone: "Africa/Lagos", bufferDays: 2, releaseLeadDays: 1 },
-  );
+  if (input.groupIds.length > 0) {
+    return generateGroupFixturesService(input.seasonId, input.gameKey, input.groupIds);
+  }
+  return generateFixturesForGame(input.seasonId, input.gameKey);
 }
 
 export async function releaseFixturesAction(input: {
@@ -132,4 +131,13 @@ export async function createKnockoutDrawAction(input: {
   const auth = await requireActor();
   if (!auth.ok) return { ok: false, error: auth.error };
   return createKnockoutDraw(input.seasonId, input.gameKey, input.rule, auth.admin);
+}
+
+export async function recalculateChampionshipAction(input: {
+  seasonId: string;
+  gameKey: string;
+}): Promise<ActionResult<{ scored: number; championParticipantId: string | null }>> {
+  const auth = await requireActor();
+  if (!auth.ok) return { ok: false, error: auth.error };
+  return calculateGameChampionship(input.seasonId, input.gameKey, auth.admin);
 }

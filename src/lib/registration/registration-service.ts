@@ -2,11 +2,14 @@ import { randomBytes } from "node:crypto";
 import { and, count, desc, eq, gt, inArray, lt, ne, or } from "drizzle-orm";
 import { getDb, type Database } from "@/db";
 import {
+  complaints,
   fixtures,
+  officialResults,
   participantGameEntries,
   participants,
   paymentTransactions,
   registrations,
+  resultSubmissions,
   seasonGames,
   seasonSettings,
   seasons,
@@ -1254,6 +1257,7 @@ export interface PlayerPortalData {
   }[];
   fixtures: {
     id: string;
+    seasonId: string;
     gameKey: string;
     gameName: string;
     stage: string;
@@ -1267,6 +1271,22 @@ export interface PlayerPortalData {
     opponentWhatsapp: string | null;
     home: boolean;
     seasonName: string;
+    mySubmission: {
+      id: string;
+      homeScore: number;
+      awayScore: number;
+      status: string;
+    } | null;
+    opponentSubmission: {
+      id: string;
+      homeScore: number;
+      awayScore: number;
+      status: string;
+    } | null;
+    officialResult: { homeScore: number; awayScore: number } | null;
+    hasOpenComplaint: boolean;
+    evidenceRequired: boolean;
+    complaintsEnabled: boolean;
   }[];
 }
 
@@ -1351,12 +1371,75 @@ export async function getPlayerPortalData(
   const opponentNames = new Map(opponentRows.map((row) => [row.id, row.fullName]));
   const opponentWhatsapp = new Map(opponentRows.map((row) => [row.id, row.whatsapp]));
 
+  const fixtureIds = fixturesRows.map(({ fixture }) => fixture.id);
+  const seasonIds = [...new Set(fixturesRows.map(({ fixture }) => fixture.seasonId))];
+
+  const [submissionRows, officialRows, openComplaintRows, seasonSettingRows] = await Promise.all([
+    fixtureIds.length
+      ? db
+          .select({
+            id: resultSubmissions.id,
+            fixtureId: resultSubmissions.fixtureId,
+            submittedByParticipantId: resultSubmissions.submittedByParticipantId,
+            homeScore: resultSubmissions.homeScore,
+            awayScore: resultSubmissions.awayScore,
+            status: resultSubmissions.status,
+            submittedAt: resultSubmissions.submittedAt,
+          })
+          .from(resultSubmissions)
+          .where(inArray(resultSubmissions.fixtureId, fixtureIds))
+          .orderBy(desc(resultSubmissions.submittedAt))
+      : [],
+    fixtureIds.length
+      ? db
+          .select({
+            fixtureId: officialResults.fixtureId,
+            homeScore: officialResults.homeScore,
+            awayScore: officialResults.awayScore,
+          })
+          .from(officialResults)
+          .where(
+            and(inArray(officialResults.fixtureId, fixtureIds), eq(officialResults.isCurrent, true)),
+          )
+      : [],
+    fixtureIds.length
+      ? db
+          .select({ fixtureId: complaints.fixtureId })
+          .from(complaints)
+          .where(and(inArray(complaints.fixtureId, fixtureIds), eq(complaints.status, "open")))
+      : [],
+    seasonIds.length
+      ? db
+          .select({ seasonId: seasonSettings.seasonId, settings: seasonSettings.settings })
+          .from(seasonSettings)
+          .where(inArray(seasonSettings.seasonId, seasonIds))
+      : [],
+  ]);
+
+  const configBySeason = new Map(
+    seasonSettingRows.map((row) => [row.seasonId, normalizeConfig(row.settings)]),
+  );
+  const officialByFixture = new Map(officialRows.map((row) => [row.fixtureId, row]));
+  const openComplaintFixtures = new Set(openComplaintRows.map((row) => row.fixtureId));
+  const submissionsByFixture = new Map<string, typeof submissionRows>();
+  for (const submission of submissionRows) {
+    const list = submissionsByFixture.get(submission.fixtureId) ?? [];
+    list.push(submission);
+    submissionsByFixture.set(submission.fixtureId, list);
+  }
+
   const fixturesList: PlayerPortalData["fixtures"] = [];
   for (const { fixture, seasonName } of fixturesRows) {
     const isHome = fixture.homeParticipantId === participantId;
     const opponentId = isHome ? fixture.awayParticipantId : fixture.homeParticipantId;
+    const submissions = submissionsByFixture.get(fixture.id) ?? [];
+    const mine = submissions.find((s) => s.submittedByParticipantId === participantId);
+    const theirs = submissions.find((s) => s.submittedByParticipantId === opponentId);
+    const official = officialByFixture.get(fixture.id);
+    const seasonConfig = configBySeason.get(fixture.seasonId);
     fixturesList.push({
       id: fixture.id,
+      seasonId: fixture.seasonId,
       gameKey: fixture.gameKey,
       gameName: gameNameByKey.get(`${fixture.seasonId}:${fixture.gameKey}`) ?? fixture.gameKey,
       stage: fixture.stage,
@@ -1370,6 +1453,28 @@ export async function getPlayerPortalData(
       opponentWhatsapp: opponentId ? opponentWhatsapp.get(opponentId) ?? null : null,
       home: isHome,
       seasonName,
+      mySubmission: mine
+        ? {
+            id: mine.id,
+            homeScore: mine.homeScore,
+            awayScore: mine.awayScore,
+            status: mine.status,
+          }
+        : null,
+      opponentSubmission: theirs
+        ? {
+            id: theirs.id,
+            homeScore: theirs.homeScore,
+            awayScore: theirs.awayScore,
+            status: theirs.status,
+          }
+        : null,
+      officialResult: official
+        ? { homeScore: official.homeScore, awayScore: official.awayScore }
+        : null,
+      hasOpenComplaint: openComplaintFixtures.has(fixture.id),
+      evidenceRequired: seasonConfig?.results.evidenceRequired ?? true,
+      complaintsEnabled: seasonConfig?.results.complaintsEnabled ?? true,
     });
   }
 
