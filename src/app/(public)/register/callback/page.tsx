@@ -38,7 +38,8 @@ export default async function RegistrationCallbackPage({
   searchParams: Promise<{ reference?: string; trxref?: string }>;
 }) {
   const params = await searchParams;
-  const reference = (params.reference ?? params.trxref ?? "").trim();
+  const rawRef = (params.reference ?? params.trxref ?? "") as string | string[] | undefined;
+  const reference = (Array.isArray(rawRef) ? (rawRef[rawRef.length - 1] ?? "") : rawRef ?? "").trim();
 
   if (!reference) {
     return (
