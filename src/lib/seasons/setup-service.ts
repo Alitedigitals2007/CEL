@@ -282,7 +282,7 @@ export async function createSeasonDraft(
 /* -------------------------------------------------------------------------- */
 
 function canEditSetup(status: SeasonStatus): boolean {
-  return status === "draft" || status === "setup" || status === "ready";
+  return status !== "archived";
 }
 
 export async function saveSetupStep(

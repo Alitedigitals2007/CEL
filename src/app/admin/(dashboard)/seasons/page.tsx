@@ -115,7 +115,7 @@ export default async function AdminSeasonsPage({
       ) : (
         <div className="space-y-3">
           {filtered.map((season) => {
-            const editable = ["draft", "setup", "ready"].includes(season.status);
+            const editable = season.status !== "archived";
             const meta = seasonStatusMeta(season.status);
             return (
               <article

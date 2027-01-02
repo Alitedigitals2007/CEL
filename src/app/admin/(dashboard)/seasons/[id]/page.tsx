@@ -92,7 +92,7 @@ export default async function SeasonControlRoomPage({
     "seasons.archive": canArchive,
   };
 
-  const editable = ["draft", "setup", "ready"].includes(season.status);
+  const editable = season.status !== "archived";
   const isPublic = (PUBLIC_STATUSES as string[]).includes(season.status) && config.branding.isPublic;
   const enabledGames = games.filter((g) => g.enabled);
   const completedSteps = progress?.completedSteps?.length ?? 0;
@@ -350,8 +350,8 @@ export default async function SeasonControlRoomPage({
               <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-volt" aria-hidden="true" />
               <p>
                 {editable
-                  ? "Setup can be edited until the season is published. Publishing locks ordinary edits."
-                  : "This season is published — setup is locked. Critical changes require an audited change request."}
+                  ? "Setup can be edited while the season is live."
+                  : "Setup is locked for archived seasons."}
               </p>
             </div>
           </section>
