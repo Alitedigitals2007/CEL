@@ -8,11 +8,33 @@ import { fixtures } from "@/db/schema/competition";
 import { EmptyState, Table, TableWrap, Td, Th } from "@/components/ui/feedback";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { generateGroupFixturesAction, releaseFixturesAction } from "@/app/admin/competition-actions";
+import { generateGroupFixturesAction, releaseFixturesAction, releaseAllFixturesAction } from "@/app/admin/competition-actions";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Fixtures" };
+
+function fixtureStatusVariant(status: string) {
+  switch (status) {
+    case "scheduled":
+      return "outline";
+    case "released":
+      return "brand";
+    case "awaiting_result":
+    case "result_submitted":
+      return "warning";
+    case "disputed":
+    case "cancelled":
+    case "void":
+      return "danger";
+    case "approved":
+      return "success";
+    case "walkover":
+      return "volt";
+    default:
+      return "outline";
+  }
+}
 
 export default async function AdminFixturesPage({
   searchParams,
@@ -125,6 +147,14 @@ export default async function AdminFixturesPage({
           >
             <Button type="submit" variant="secondary" size="sm">Release today</Button>
           </form>
+          <form
+            action={async () => {
+              "use server";
+              await releaseAllFixturesAction({ seasonId, gameKey });
+            }}
+          >
+            <Button type="submit" variant="secondary" size="sm">Release all</Button>
+          </form>
         </div>
       )}
 
@@ -154,7 +184,9 @@ export default async function AdminFixturesPage({
                     <Td>{f.homeParticipantId ? names.get(f.homeParticipantId) ?? f.homeParticipantId : "—"}</Td>
                     <Td>{f.awayParticipantId ? names.get(f.awayParticipantId) ?? f.awayParticipantId : "—"}</Td>
                     <Td>
-                      <Badge variant="outline" size="sm">{f.status.replaceAll("_", " ")}</Badge>
+                      <Badge variant={fixtureStatusVariant(f.status)} size="sm">
+                        {f.status.replaceAll("_", " ").toUpperCase()}
+                      </Badge>
                     </Td>
                   </tr>
                 ))}

@@ -5,7 +5,7 @@ import {
   createGroups as createGroupsService,
   assignGroupMembers as assignGroupMembersService,
 } from "@/lib/competition/groups";
-import { generateFixturesForGame, releaseFixturesForDate, generateGroupFixtures as generateGroupFixturesService } from "@/lib/competition/fixtures";
+import { generateFixturesForGame, releaseFixturesForDate, releaseAllPendingFixtures, generateGroupFixtures as generateGroupFixturesService } from "@/lib/competition/fixtures";
 import { autoSetupGame } from "@/lib/competition/auto-setup";
 import { calculateGameChampionship } from "@/lib/competition/championship";
 import {
@@ -82,10 +82,19 @@ export async function autoSetupGameAction(input: {
 export async function releaseFixturesAction(input: {
   seasonId: string;
   releaseDate: string;
-}): Promise<ActionResult<{ count: number }>> {
+}): Promise<ActionResult<{ releaseId: string; count: number }>> {
   const auth = await requireActor();
   if (!auth.ok) return { ok: false, error: auth.error };
   return releaseFixturesForDate(input.seasonId, input.releaseDate, auth.admin.id);
+}
+
+export async function releaseAllFixturesAction(input: {
+  seasonId: string;
+  gameKey: string;
+}): Promise<ActionResult<{ count: number }>> {
+  const auth = await requireActor();
+  if (!auth.ok) return { ok: false, error: auth.error };
+  return releaseAllPendingFixtures(input.seasonId, input.gameKey, auth.admin.id);
 }
 
 export async function approveResultAction(input: {

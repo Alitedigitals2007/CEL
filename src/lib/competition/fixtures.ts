@@ -294,6 +294,41 @@ export async function releaseDueFixtures(
   }
 }
 
+/** Release all scheduled fixtures for a season/game immediately, ignoring calendar dates and release time. */
+export async function releaseAllPendingFixtures(
+  seasonId: string,
+  gameKey: string,
+  adminId: string | null,
+): Promise<ActionResult<{ count: number }>> {
+  try {
+    const db = await getDb();
+    const updated = await db
+      .update(fixtures)
+      .set({ status: "released", releaseAt: new Date() })
+      .where(
+        and(
+          eq(fixtures.seasonId, seasonId),
+          eq(fixtures.gameKey, gameKey),
+          eq(fixtures.status, "scheduled"),
+        ),
+      )
+      .returning({ id: fixtures.id });
+    if (updated.length > 0) {
+      try {
+        await notifyInApp(
+          "fixtures.released",
+          `${updated.length} fixtures released for ${gameKey}`,
+          { seasonId, gameKey, fixtureCount: updated.length },
+        );
+      } catch {}
+    }
+    return { ok: true, data: { count: updated.length } };
+  } catch (error) {
+    console.error("[competition] releaseAllPendingFixtures failed", error);
+    return { ok: false, error: "Could not release fixtures." };
+  }
+}
+
 /** Cancel all not-yet-played fixtures for a game (used when regenerating groups). */
 export async function cancelPendingFixtures(
   seasonId: string,

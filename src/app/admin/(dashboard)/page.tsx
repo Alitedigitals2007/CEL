@@ -16,6 +16,7 @@ import {
 import { getSessionAdmin } from "@/lib/auth/session";
 import { hasPermission } from "@/lib/auth/permissions";
 import { listAdminSeasons, listAuditLogs } from "@/lib/seasons/admin-queries";
+import { wipeDatabaseAction } from "@/app/admin/wipe-database";
 import { SeasonStatusBadge } from "@/components/admin/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -151,6 +152,28 @@ export default async function AdminDashboardPage({
           );
         })}
       </div>
+
+      {canManage && (
+        <div className="panel rounded-2xl p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-xl font-semibold tracking-tight text-ink">Danger zone</h2>
+              <p className="mt-0.5 text-sm text-muted">Clears every non-admin table. Admins, roles, sessions and audit log are kept.</p>
+            </div>
+            <form action={async (formData: FormData) => {
+              await wipeDatabaseAction();
+            }} onSubmit={(e) => {
+              if (!window.confirm("This deletes all seasons, games, groups, registrations, payments and fixtures. Cannot be undone.")) {
+                e.preventDefault();
+              }
+            }}>
+              <Button type="submit" variant="danger-outline" size="sm">
+                Wipe database
+              </Button>
+            </form>
+          </div>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1.25fr_0.75fr]">
         {/* Seasons */}
