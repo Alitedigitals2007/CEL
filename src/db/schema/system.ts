@@ -80,6 +80,7 @@ export const fileUploadRecords = pgTable(
     fileName: text("file_name").notNull(),
     mimeType: text("mime_type").notNull(),
     sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
+    data: text("data"),
     visibility: uploadVisibilityEnum("visibility").notNull().default("private"),
     uploadedByAdminId: uuid("uploaded_by_admin_id").references(() => admins.id, {
       onDelete: "set null",
