@@ -10,11 +10,32 @@ function isSet(key: string): boolean {
 }
 
 function describeDatabaseError(error: unknown): string {
-  const err = error as { code?: string; message?: string };
-  const message = (err?.message ?? "Unknown database error")
-    .replace(/postgres(?:ql)?:\/\/[^\s]+/gi, "[redacted-url]")
-    .slice(0, 300);
-  return [err?.code, message].filter(Boolean).join(": ");
+  const parts: string[] = [];
+  let current: unknown = error;
+  let depth = 0;
+
+  while (current && depth < 5) {
+    const err = current as {
+      code?: string;
+      errno?: string | number;
+      syscall?: string;
+      hostname?: string;
+      message?: string;
+      cause?: unknown;
+    };
+    const meta = [err.code ?? err.errno, err.syscall, err.hostname ? `host=${err.hostname}` : null]
+      .filter(Boolean)
+      .join(" ");
+    const message = (err.message ?? "")
+      .replace(/postgres(?:ql)?:\/\/[^\s]+/gi, "[redacted-url]")
+      .slice(0, 300);
+    const line = [meta, message].filter(Boolean).join(": ");
+    if (line && !parts.includes(line)) parts.push(line);
+    current = err.cause;
+    depth++;
+  }
+
+  return parts.join(" <- ") || "Unknown database error";
 }
 
 export async function GET(request: Request) {
