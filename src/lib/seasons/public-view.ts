@@ -1,5 +1,6 @@
 import type { SeasonConfig, SeasonStatus } from "@/db/schema/season-config";
 import type { PublicSeason } from "./public-queries";
+import { isRegistrationOpen } from "./public-queries";
 
 /** Serializable season view passed from server components to client components. */
 export interface SeasonView {
@@ -49,7 +50,7 @@ export function toSeasonView(season: PublicSeason): SeasonView {
     description: season.description,
     status: season.status,
     isPaused: season.isPaused,
-    registrationOpen: season.status === "registration_open",
+    registrationOpen: isRegistrationOpen(season),
     accentColor: season.accentColor,
     registrationOpensAt: season.registrationOpensAt?.toISOString() ?? null,
     registrationClosesAt: season.registrationClosesAt?.toISOString() ?? null,

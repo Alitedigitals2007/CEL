@@ -291,7 +291,9 @@ export async function getPublicSeasonBySlug(slug: string): Promise<PublicSeason 
 }
 
 export function isRegistrationOpen(season: PublicSeason | null | undefined): boolean {
-  return season?.status === "registration_open";
+  if (!season || season.status !== "registration_open") return false;
+  if (season.registrationClosesAt && new Date() > season.registrationClosesAt) return false;
+  return true;
 }
 
 export function seasonTagline(season: PublicSeason): string {
