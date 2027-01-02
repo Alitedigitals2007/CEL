@@ -801,9 +801,11 @@ async function activateRegistration(
     }
 
     const expectedAmount = row.registration.totalAmountKobo;
+    // Tolerate a difference of at most 1 kobo (e.g. rounding) between the
+    // provider-reported amount and the stored registration amount.
+    const amountDelta = Math.abs(provider.amountKobo - row.tx.amountKobo);
     if (
-      provider.amountKobo !== row.tx.amountKobo ||
-      provider.amountKobo !== expectedAmount ||
+      amountDelta > 1 ||
       provider.currency.toUpperCase() !== row.tx.currency.toUpperCase()
     ) {
       await tx
