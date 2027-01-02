@@ -38,6 +38,7 @@ import {
   type WizardState,
 } from "./setup-mapping";
 import { zodFieldErrors, type ActionResult } from "./errors";
+import { autoSetupSeason } from "@/lib/competition/auto-setup";
 
 /* -------------------------------------------------------------------------- */
 /*  Loaders                                                                   */
@@ -839,6 +840,11 @@ export async function transitionSeason(
   }
 
   await db.update(seasons).set(patch).where(eq(seasons.id, seasonId));
+  // Auto-setup groups and fixtures for the newly live season (creates groups,
+  // assigns members, generates round-robin fixtures).
+  if (def.to === "live") {
+    await autoSetupSeason(seasonId);
+  }
   await logAudit({
     adminId: actor.id,
     seasonId,

@@ -8,7 +8,7 @@ import { participantGameEntries, participants, seasonGames, seasons } from "@/db
 import { groupMembers, groups } from "@/db/schema/competition";
 import { EmptyState, Table, TableWrap, Td, Th } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
-import { createGroupsAction, assignGroupMembersAction } from "@/app/admin/competition-actions";
+import { createGroupsAction, assignGroupMembersAction, autoSetupGameAction } from "@/app/admin/competition-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -158,6 +158,18 @@ export default async function AdminGroupsPage({
           >
             <Button type="submit" variant="secondary" size="sm">Assign members</Button>
           </form>
+          <form
+            action={async () => {
+              "use server";
+              await autoSetupGameAction({
+                seasonId: seasonId,
+                gameKey: gameKey,
+              });
+            }}
+          >
+            <Button type="submit" variant="secondary" size="sm">Auto-setup game</Button>
+          </form>
+
           <Link href={`/admin/fixtures?seasonId=${seasonId}&gameKey=${gameKey}`} className="text-sm text-volt underline">
             Go to fixtures
           </Link>
