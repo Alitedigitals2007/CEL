@@ -56,4 +56,8 @@ export const FOOTER_SECTIONS: { title: string; links: NavLink[] }[] = [
       { href: "/terms", label: "Terms & Conditions" },
     ],
   },
+  {
+    title: "Admin",
+    links: [{ href: "/admin/login", label: "Admin console" }],
+  },
 ];
