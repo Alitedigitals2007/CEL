@@ -21,7 +21,6 @@ import {
   PlayerRecoveryForm,
   PlayerSignOutButton,
 } from "@/components/public/player-portal-forms";
-import { PlayerFixtureActions } from "@/components/public/player-fixture-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback";
@@ -132,23 +131,149 @@ function FixtureCard({
               deadlineAt={fixture.deadlineAt ? formatDateTime(fixture.deadlineAt) : null}
             />
           )}
-          <PlayerFixtureActions
-            fixtureId={fixture.id}
-            seasonId={fixture.seasonId}
-            gameName={fixture.gameName}
-            myName={fullName}
-            opponentName={fixture.opponentName}
-            home={fixture.home}
-            status={fixture.status}
-            mySubmission={fixture.mySubmission}
-            opponentSubmission={fixture.opponentSubmission}
-            officialResult={fixture.officialResult}
-            hasOpenComplaint={fixture.hasOpenComplaint}
-            evidenceRequired={fixture.evidenceRequired}
-            complaintsEnabled={fixture.complaintsEnabled}
-          />
         </div>
       </div>
+    </div>
+  );
+}
+
+function GameSection({
+  gameKey,
+  meta,
+  fixtures,
+  fullName,
+}: {
+  gameKey: string;
+  meta: ReturnType<typeof getGameMeta>;
+  fixtures: Array<{
+    id: string;
+    seasonId: string;
+    gameKey: string;
+    gameName: string;
+    stage: string;
+    scheduledDate: string;
+    deadlineAt: Date | null;
+    status: string;
+    opponentName: string | null;
+    opponentWhatsapp: string | null;
+    home: boolean;
+    mySubmission: { id: string; homeScore: number; awayScore: number; status: string } | null;
+    opponentSubmission: { id: string; homeScore: number; awayScore: number; status: string } | null;
+    officialResult: { homeScore: number; awayScore: number } | null;
+    hasOpenComplaint: boolean;
+    evidenceRequired: boolean;
+    complaintsEnabled: boolean;
+  }>;
+  fullName: string;
+}) {
+  const released = fixtures.filter((f) => f.status === "released");
+  const completed = fixtures.filter(
+    (f) => f.status === "approved" || f.status === "result_submitted" || f.status === "walkover",
+  );
+  const unreleased = fixtures.filter((f) => f.status === "scheduled");
+
+  return (
+    <div
+      key={gameKey}
+      className="panel rounded-3xl p-5 sm:p-6 overflow-hidden relative animate-fade-up"
+      style={{ animationDelay: `${0.25}s` }}
+    >
+      <div className="absolute top-0 right-0 size-16 rounded-bl-2xl bg-volt/5" />
+      <div className="mb-4 flex items-center gap-2.5">
+        <div className="relative flex size-9 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04]">
+          <meta.icon className="size-5" aria-hidden="true" style={{ color: meta.accentHex }} />
+        </div>
+        <div>
+          <h3 className="font-display text-lg font-semibold tracking-tight text-ink">
+            {meta.name}
+          </h3>
+          <p className="text-[0.64rem] text-muted uppercase tracking-[0.18em]">
+            {fixtures.length} match{fixtures.length !== 1 ? "es" : ""}
+          </p>
+        </div>
+        <div className="ml-auto text-faint">
+          <span className="text-xs font-mono text-ink">{released.length} live</span>
+        </div>
+      </div>
+
+      {/* Released fixtures — always visible */}
+      {released.length > 0 ? (
+        <div className="mb-4 space-y-2">
+          {released.map((fixture) => (
+            <FixtureCard key={fixture.id} fixture={fixture} fullName={fullName} />
+          ))}
+        </div>
+      ) : (
+        <p className="mb-4 text-xs text-muted text-center py-4">
+          No released fixtures yet for this game.
+        </p>
+      )}
+
+      {/* Submit result / complaint under each game (not per card) */}
+      {released.length > 0 && (
+        <div className="mb-6 rounded-xl border border-white/10 bg-night-900/40 p-4">
+          <p className="mb-2 text-xs font-semibold tracking-[0.14em] text-faint uppercase">
+            Submit result or complaint
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="primary" size="sm" className="flex-1">
+              <Link href="/my-fixtures">
+                <ArrowUpRight className="size-3 mr-1" aria-hidden="true" />
+                Open player portal
+              </Link>
+            </Button>
+          </div>
+          <p className="mt-2 text-[0.62rem] text-muted">
+            Result submission and complaints are handled per match in the player portal.
+          </p>
+        </div>
+      )}
+
+      {/* Completed fixtures — collapsible */}
+      {completed.length > 0 && (
+        <details
+          className="mt-4 group overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]"
+          open={false}
+        >
+          <summary
+            className="flex items-center justify-between gap-3 px-4 py-3 list-none cursor-pointer"
+          >
+            <div className="flex items-center gap-2">
+              <Trophy className="size-4 text-volt" aria-hidden="true" />
+              <span className="text-sm font-semibold text-ink">Completed matches</span>
+            </div>
+            <span className="text-xs text-faint group-open:rotate-180 transition-transform">▾</span>
+          </summary>
+          <div className="px-4 pb-3 space-y-2">
+            {completed.map((fixture) => (
+              <FixtureCard key={fixture.id} fixture={fixture} fullName={fullName} />
+            ))}
+          </div>
+        </details>
+      )}
+
+      {/* Unreleased fixtures — collapsible */}
+      {unreleased.length > 0 && (
+        <details
+          className="mt-4 group overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]"
+          open={false}
+        >
+          <summary
+            className="flex items-center justify-between gap-3 px-4 py-3 list-none cursor-pointer"
+          >
+            <div className="flex items-center gap-2">
+              <CalendarClock className="size-4 text-muted" aria-hidden="true" />
+              <span className="text-sm font-semibold text-ink">Upcoming fixtures</span>
+            </div>
+            <span className="text-xs text-faint group-open:rotate-180 transition-transform">▾</span>
+          </summary>
+          <div className="px-4 pb-3 space-y-2">
+            {unreleased.map((fixture) => (
+              <FixtureCard key={fixture.id} fixture={fixture} fullName={fullName} />
+            ))}
+          </div>
+        </details>
+      )}
     </div>
   );
 }
@@ -313,34 +438,14 @@ export default async function MyFixturesPage() {
                   {gameKeys.map((gameKey) => {
                     const rows = fixturesByGame.get(gameKey)!;
                     const meta = getGameMeta(gameKey);
-                    const Icon = meta.icon;
-                    const releasedCount = rows.filter((f) => f.status !== "scheduled").length;
                     return (
-                      <div
+                      <GameSection
                         key={gameKey}
-                        className="panel rounded-3xl p-5 sm:p-6 overflow-hidden relative animate-fade-up"
-                        style={{ animationDelay: `${0.25 + gameKeys.indexOf(gameKey) * 0.08}s` }}
-                      >
-                        <div className="absolute top-0 right-0 size-16 rounded-bl-2xl bg-volt/5" />
-                        <div className="mb-4 flex items-center gap-2.5">
-                          <div className="relative flex size-9 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04]">
-                            <Icon className="size-5" aria-hidden="true" style={{ color: meta.accentHex }} />
-                          </div>
-                          <div>
-                            <h3 className="font-display text-lg font-semibold tracking-tight text-ink">
-                              {meta.name}
-                            </h3>
-                            <p className="text-[0.64rem] text-muted uppercase tracking-[0.18em]">
-                              {rows.length} match{rows.length !== 1 ? "es" : ""} · {releasedCount} live
-                            </p>
-                          </div>
-                        </div>
-                        <div className="space-y-2">
-                          {rows.map((fixture) => (
-                            <FixtureCard key={fixture.id} fixture={fixture} fullName={fullName} />
-                          ))}
-                        </div>
-                      </div>
+                        gameKey={gameKey}
+                        meta={meta}
+                        fixtures={rows}
+                        fullName={fullName}
+                      />
                     );
                   })}
                 </div>
@@ -460,6 +565,7 @@ export default async function MyFixturesPage() {
             <Shield className="size-4 shrink-0 text-volt" aria-hidden="true" />
             <span>
               Opponent names and contact details only appear once a fixture is released.
+              Submit results and complaints from each match card.
             </span>
           </div>
         </div>
