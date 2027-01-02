@@ -1,4 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { resolveAppUrl } from "@/lib/app-url";
 
 export type PaystackMode = "live" | "mock";
 export type ProviderPaymentStatus = "success" | "failed" | "abandoned" | "pending" | "reversed";
@@ -45,7 +46,7 @@ export function canUseMockPayments(): boolean {
 }
 
 export function getAppBaseUrl(): string {
-  return (process.env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000").replace(/\/+$/, "");
+  return resolveAppUrl(process.env.NEXT_PUBLIC_APP_URL).replace(/\/+$/, "");
 }
 
 export function generatePaymentReference(seasonNumber?: number): string {

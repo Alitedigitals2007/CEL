@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
+import { resolveAppUrl } from "@/lib/app-url";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -16,7 +17,7 @@ const spaceGrotesk = Space_Grotesk({
   weight: ["500", "600", "700"],
 });
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+const appUrl = resolveAppUrl(process.env.NEXT_PUBLIC_APP_URL);
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
