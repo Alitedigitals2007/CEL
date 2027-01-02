@@ -122,7 +122,6 @@ export default async function SchedulePage() {
                       </div>
                       <div className="space-y-2">
                         {rows.map((f) => {
-                          const released = f.status !== "scheduled";
                           return (
                             <div
                               key={f.id}
@@ -137,7 +136,7 @@ export default async function SchedulePage() {
                                     {f.status.replaceAll("_", " ").toUpperCase()}
                                   </Badge>
                                 </div>
-                                <p className="mt-0.5 truncate text-lg font-semibold text-ink">
+                                <p className="mt-0.5 text-lg font-semibold text-ink leading-tight">
                                   {f.homeName ?? "TBD"} vs {f.awayName ?? "TBD"}
                                 </p>
                               </div>
