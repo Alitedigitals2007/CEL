@@ -3,7 +3,7 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { admins } from "@/db/schema";
-import { verifyPassword } from "@/lib/auth/password";
+import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import {
   createAdminSession,
   destroyCurrentSession,
@@ -83,7 +83,33 @@ export async function loginAction(
 
     const db = await getDb();
     const email = parsed.data.email.trim().toLowerCase();
-    const [admin] = await db.select().from(admins).where(eq(admins.email, email)).limit(1);
+    let [admin] = await db.select().from(admins).where(eq(admins.email, email)).limit(1);
+
+    if (!admin) {
+      const existingAdmins = await db.select({ id: admins.id }).from(admins).limit(1);
+      const seedEmail = (process.env.SEED_ADMIN_EMAIL ?? "").trim().toLowerCase();
+      const seedPassword = process.env.SEED_ADMIN_PASSWORD;
+      if (
+        existingAdmins.length === 0 &&
+        seedEmail === email &&
+        seedPassword &&
+        seedPassword.length >= 8
+      ) {
+        await db.insert(admins).values({
+          name: process.env.SEED_ADMIN_NAME ?? "CEL Super Admin",
+          email: seedEmail,
+          passwordHash: await hashPassword(seedPassword),
+          isSuperAdmin: true,
+        });
+        [admin] = await db.select().from(admins).where(eq(admins.email, email)).limit(1);
+      } else if (existingAdmins.length === 0) {
+        return {
+          ok: false,
+          error:
+            "No administrator account exists yet. Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD on the deployment, then sign in again.",
+        };
+      }
+    }
 
     if (!admin || !admin.isActive) {
       await registerFailure(key);
@@ -120,6 +146,12 @@ export async function loginAction(
     return { ok: true, data: { name: admin.name } };
   } catch (error) {
     console.error("[admin-login] sign-in failed", error);
+    if (error instanceof Error && error.message.includes("DATABASE_URL")) {
+      return {
+        ok: false,
+        error: "This deployment is missing its database configuration (DATABASE_URL).",
+      };
+    }
     return {
       ok: false,
       error: "Sign-in is temporarily unavailable. Please try again in a moment, or contact a platform admin if this persists.",

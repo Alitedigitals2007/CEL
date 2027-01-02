@@ -42,7 +42,16 @@ async function createDb(): Promise<Database> {
       max: Number(process.env.DATABASE_POOL_MAX ?? 10),
       idleTimeoutMillis: 30_000,
     });
-    return drizzlePg(pool, { schema }) as Database;
+    const db = drizzlePg(pool, { schema }) as Database;
+    try {
+      // Keep hosted databases in sync even when the deploy pipeline has not
+      // run migrations yet. Safe to run repeatedly — Drizzle tracks applied
+      // migrations in its journal table.
+      await runMigrations(db, "pg");
+    } catch (error) {
+      console.error("[db] automatic migration check failed", error);
+    }
+    return db;
   }
 
   if (process.env.VERCEL) {
