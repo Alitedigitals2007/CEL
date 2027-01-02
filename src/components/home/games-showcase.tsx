@@ -52,7 +52,7 @@ export function GamesShowcase({ season }: { season: SeasonView | null }) {
           </div>
         )}
 
-        <Stagger className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stagger className="mt-8 grid grid-cols-[repeat(1,minmax(0,1fr))] gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {(hasConfiguredGames ? configured : PLANNED_GAMES).map((game) => {
             const meta = getGameMeta(game.gameKey, game.name);
             const Icon = meta.icon;
@@ -69,9 +69,9 @@ export function GamesShowcase({ season }: { season: SeasonView | null }) {
               : 0;
 
             return (
-              <StaggerItem key={game.gameKey} className="h-full">
+              <StaggerItem key={game.gameKey} className="h-full min-w-0">
                 <article
-                  className={`group relative flex h-full min-h-[21rem] flex-col overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br ${meta.artClass} p-5 transition-transform duration-300 hover:-translate-y-1.5`}
+                  className={`group relative flex h-full min-h-[21rem] min-w-0 flex-col overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br ${meta.artClass} p-5 transition-transform duration-300 hover:-translate-y-1.5`}
                 >
                   <div
                     aria-hidden="true"
@@ -92,7 +92,7 @@ export function GamesShowcase({ season }: { season: SeasonView | null }) {
                       <Icon className="size-5" aria-hidden="true" />
                     </span>
                     {configuredGame ? (
-                      <Badge variant="outline" className="border-white/15 bg-night-950/40 text-white/70">
+                      <Badge variant="outline" className="max-w-full truncate border-white/15 bg-night-950/40 text-white/70">
                         {configuredGame.scoringFormat}
                       </Badge>
                     ) : (

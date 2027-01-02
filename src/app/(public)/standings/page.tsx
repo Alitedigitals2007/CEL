@@ -50,9 +50,9 @@ export default async function StandingsPage() {
           [...byGame.entries()].map(([gameKey, groups]) => (
             <div key={gameKey} className="space-y-8">
               <h2 className="heading-display text-2xl font-bold text-ink sm:text-3xl">{gameKey}</h2>
-              <div className="grid gap-6 lg:grid-cols-2">
+              <div className="grid grid-cols-[repeat(1,minmax(0,1fr))] gap-6 lg:grid-cols-2">
                 {groups.map((group) => (
-                  <div key={group.groupName} className="panel rounded-3xl p-5">
+                  <div key={group.groupName} className="panel min-w-0 rounded-3xl p-5">
                     <p className="mb-3 font-display text-lg font-semibold text-ink">{group.groupName}</p>
                     <TableWrap>
                       <Table>
