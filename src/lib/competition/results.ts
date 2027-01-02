@@ -336,7 +336,8 @@ export async function submitResult(input: {
     return { ok: true, data: { submissionId: submission.id, status: submission.status } };
   } catch (error) {
     console.error("[results] submitResult failed", error);
-    return { ok: false, error: "Could not submit the result." };
+    const msg = error instanceof Error ? error.message : String(error);
+    return { ok: false, error: `Could not submit the result: ${msg}` };
   }
 }
 
