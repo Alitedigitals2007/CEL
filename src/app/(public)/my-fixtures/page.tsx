@@ -13,6 +13,7 @@ import { PageHero } from "@/components/public/page-hero";
 import {
   ContactOpponentButton,
   PlayerLookupForm,
+  PlayerRecoveryForm,
   PlayerSignOutButton,
 } from "@/components/public/player-portal-forms";
 import { PlayerFixtureActions } from "@/components/public/player-fixture-actions";
@@ -54,7 +55,10 @@ export default async function MyFixturesPage() {
         />
         <section className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
           <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
-            <PlayerLookupForm />
+            <div className="space-y-6">
+              <PlayerLookupForm />
+              <PlayerRecoveryForm />
+            </div>
             <aside className="space-y-4">
               <div className="panel rounded-3xl p-6">
                 <h2 className="font-display flex items-center gap-2 text-lg font-semibold text-ink">

@@ -6,8 +6,11 @@ import {
   setPlayerPortalCookie,
   getPlayerPortalParticipantId,
 } from "@/lib/auth/player-session";
-import { lookupParticipantByCelPlayerId } from "@/lib/registration/registration-service";
-import { playerLookupSchema } from "@/lib/validation/registration";
+import {
+  findActiveParticipantsForRecovery,
+  lookupParticipantByCelPlayerId,
+} from "@/lib/registration/registration-service";
+import { playerLookupSchema, playerRecoverySchema } from "@/lib/validation/registration";
 import { zodFieldErrors, type ActionResult } from "@/lib/seasons/errors";
 import {
   checkRateLimit,
@@ -80,6 +83,55 @@ export async function playerLookupAction(
   await resetRateLimit(key);
   await setPlayerPortalCookie(participant.id);
   return { ok: true, data: { name: participant.fullName } };
+}
+
+export async function playerRecoveryAction(
+  input: unknown,
+): Promise<ActionResult<{ matches: { fullName: string; celPlayerId: string }[] }>> {
+  const parsed = playerRecoverySchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "Enter a valid email address or phone number.",
+      fieldErrors: zodFieldErrors(parsed.error),
+    };
+  }
+
+  const meta = await getRequestMeta();
+  const key = `player-recovery:${meta.ip ?? "unknown"}`;
+  const limit = await checkRateLimit(key, MAX_ATTEMPTS);
+  if (limit.limited) {
+    const minutes = Math.max(1, Math.ceil(limit.retryAfterMs / 60_000));
+    return {
+      ok: false,
+      error: `Too many recovery attempts. Try again in about ${minutes} minute${minutes === 1 ? "" : "s"}.`,
+    };
+  }
+
+  const matches = await findActiveParticipantsForRecovery(parsed.data.identifier);
+  if (matches.length === 0) {
+    await recordRateLimitFailure(key, {
+      max: MAX_ATTEMPTS,
+      windowMs: WINDOW_MS,
+      lockMs: WINDOW_MS,
+    });
+    return {
+      ok: false,
+      error:
+        "No active player matches that email or phone number. Use the CEL Player ID from your registration confirmation instead.",
+    };
+  }
+
+  await resetRateLimit(key);
+  return {
+    ok: true,
+    data: {
+      matches: matches.map((match) => ({
+        fullName: match.fullName,
+        celPlayerId: match.celPlayerId,
+      })),
+    },
+  };
 }
 
 export async function playerSignOutAction(): Promise<void> {

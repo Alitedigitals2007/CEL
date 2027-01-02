@@ -72,6 +72,10 @@ export const playerLookupSchema = z.object({
   celPlayerId: celPlayerIdSchema,
 });
 
+export const playerRecoverySchema = z.object({
+  identifier: z.string().trim().min(5, "Enter your email or phone number").max(254),
+});
+
 export const mockPaymentOutcomeSchema = z.object({
   reference: z.string().trim().min(6).max(120),
   outcome: z.enum(["success", "failed"]),

@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { and, count, desc, eq, gt, inArray, lt, ne, or } from "drizzle-orm";
+import { and, count, desc, eq, gt, inArray, lt, ne, or, sql } from "drizzle-orm";
 import { getDb, type Database } from "@/db";
 import {
   complaints,
@@ -1705,4 +1705,69 @@ export async function listPublicRegisteredPlayers(
     }
   }
   return [...players.values()];
+}
+
+export interface PlayerRecoveryMatch {
+  id: string;
+  fullName: string;
+  celPlayerId: string;
+}
+
+/**
+ * Find players who have an active registration and match the given email or
+ * phone/WhatsApp number. Phone numbers are compared on their last 10 digits so
+ * local and international formats still match.
+ */
+export async function findActiveParticipantsForRecovery(
+  identifier: string,
+): Promise<PlayerRecoveryMatch[]> {
+  const db = await getDb();
+  const trimmed = identifier.trim();
+  let email: string | null = null;
+  let digits: string | null = null;
+
+  if (trimmed.includes("@")) {
+    email = trimmed.toLowerCase();
+  } else {
+    digits = trimmed.replace(/\D/g, "");
+  }
+
+  const activeParticipantIds = await db
+    .select({ participantId: registrations.participantId })
+    .from(registrations)
+    .where(eq(registrations.status, "active"));
+  if (activeParticipantIds.length === 0) return [];
+
+  const phoneDigits = sql`regexp_replace(${participants.phone}, '[^0-9]', '', 'g')`;
+  const whatsappDigits = sql`regexp_replace(${participants.whatsapp}, '[^0-9]', '', 'g')`;
+  let contactCondition;
+  if (email) {
+    contactCondition = eq(participants.email, email);
+  } else if (digits && digits.length >= 10) {
+    const suffix = digits.slice(-10);
+    contactCondition = or(
+      sql`right(${phoneDigits}, 10) = ${suffix}`,
+      sql`right(${whatsappDigits}, 10) = ${suffix}`,
+    );
+  } else if (digits) {
+    contactCondition = or(eq(phoneDigits, digits), eq(whatsappDigits, digits));
+  } else {
+    return [];
+  }
+
+  const rows = await db
+    .select({
+      id: participants.id,
+      fullName: participants.fullName,
+      celPlayerId: participants.celPlayerId,
+    })
+    .from(participants)
+    .where(
+      and(
+        inArray(participants.id, activeParticipantIds.map((row) => row.participantId)),
+        contactCondition,
+      ),
+    )
+    .limit(10);
+  return rows;
 }

@@ -6,6 +6,7 @@ import { LogOut, MessageCircle, Search } from "lucide-react";
 import { toast } from "sonner";
 import {
   playerLookupAction,
+  playerRecoveryAction,
   playerSignOutAction,
 } from "@/app/(public)/my-fixtures/actions";
 import { Button } from "@/components/ui/button";
@@ -71,6 +72,111 @@ export function PlayerLookupForm() {
         </Button>
       </div>
     </form>
+  );
+}
+
+export function PlayerRecoveryForm() {
+  const router = useRouter();
+  const [identifier, setIdentifier] = React.useState("");
+  const [error, setError] = React.useState<string | null>(null);
+  const [matches, setMatches] = React.useState<{ fullName: string; celPlayerId: string }[]>([]);
+  const [submitting, setSubmitting] = React.useState(false);
+
+  const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      const result = await playerRecoveryAction({ identifier });
+      if (!result.ok) {
+        setError(result.error);
+        setSubmitting(false);
+        return;
+      }
+      setMatches(result.data.matches);
+      setSubmitting(false);
+    } catch {
+      setError("Could not complete the recovery lookup. Check your connection and try again.");
+      setSubmitting(false);
+    }
+  };
+
+  const openPortal = async (celPlayerId: string) => {
+    setSubmitting(true);
+    try {
+      const result = await playerLookupAction({ celPlayerId });
+      if (!result.ok) {
+        setError(result.error);
+        setSubmitting(false);
+        return;
+      }
+      toast.success(`Welcome, ${result.data.name.split(" ")[0]}`);
+      router.refresh();
+    } catch {
+      setError("Could not open the portal. Please try again.");
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="mt-6 rounded-2xl border border-line bg-white/[0.02] p-5 sm:p-6">
+      <h3 className="font-display text-lg font-semibold tracking-tight text-ink">
+        Lost your CEL Player ID?
+      </h3>
+      <p className="mt-1 text-sm leading-relaxed text-muted">
+        Search with the email or phone number you registered with. Your CEL Player ID is private —
+        only use this on your own device.
+      </p>
+      {error && (
+        <div role="alert" className="mt-4 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
+          {error}
+        </div>
+      )}
+      <form onSubmit={onSubmit} noValidate className="mt-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <FormField label="Email or phone number" htmlFor="player-recovery-contact" className="flex-1">
+            <Input
+              id="player-recovery-contact"
+              type="text"
+              value={identifier}
+              onChange={(event) => setIdentifier(event.target.value)}
+              placeholder="you@campusel.gg or +234 801 234 5678"
+              autoComplete="off"
+              spellCheck={false}
+              aria-invalid={Boolean(error) || undefined}
+            />
+          </FormField>
+          <Button type="submit" variant="secondary" size="lg" loading={submitting}>
+            Find my ID
+          </Button>
+        </div>
+      </form>
+
+      {matches.length > 0 && (
+        <div className="mt-5 space-y-3">
+          {matches.map((match) => (
+            <div
+              key={match.celPlayerId}
+              className="flex flex-col gap-3 rounded-xl border border-line bg-night-900/60 p-4 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-ink">{match.fullName}</p>
+                <p className="mt-0.5 truncate font-mono text-xs text-faint">{match.celPlayerId}</p>
+              </div>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                loading={submitting}
+                onClick={() => openPortal(match.celPlayerId)}
+              >
+                Open portal
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
