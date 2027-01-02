@@ -204,7 +204,7 @@ export function createDefaultSeasonConfig(): SeasonConfig {
       drawMode: "random",
     },
     results: {
-      evidenceRequired: true,
+      evidenceRequired: false,
       opponentConfirmationRequired: true,
       autoApprovalTime: "22:00",
       complaintsEnabled: true,
