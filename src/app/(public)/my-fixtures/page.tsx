@@ -40,6 +40,121 @@ export const metadata = {
     "Your CEL player profile, fixtures, results and game entries — all in one place.",
 };
 
+function FixtureRow({
+  fixture,
+  fullName,
+  isLast,
+}: {
+  fixture: {
+    id: string;
+    seasonId: string;
+    gameKey: string;
+    gameName: string;
+    stage: string;
+    scheduledDate: string;
+    deadlineAt: Date | null;
+    status: string;
+    opponentName: string | null;
+    opponentWhatsapp: string | null;
+    home: boolean;
+    mySubmission: { id: string; homeScore: number; awayScore: number; status: string } | null;
+    opponentSubmission: { id: string; homeScore: number; awayScore: number; status: string } | null;
+    officialResult: { homeScore: number; awayScore: number } | null;
+    hasOpenComplaint: boolean;
+    evidenceRequired: boolean;
+    complaintsEnabled: boolean;
+  };
+  fullName: string;
+  isLast?: boolean;
+}) {
+  const meta = getGameMeta(fixture.gameKey);
+  const Icon = meta.icon;
+  const released = fixture.status !== "scheduled";
+
+  return (
+    <div
+      key={fixture.id}
+      className="panel rounded-xl border border-white/10 bg-night-900/40 p-4 hover:border-white/20 transition-all duration-200 group animate-fade-up"
+      style={{ animationDelay: `${0.2 + (isLast ? 0 : 0.04) * 0}s` }}
+    >
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:justify-between sm:items-center">
+        <div className="flex items-center gap-2">
+          <Badge variant="brand" size="sm">
+            {fixture.stage.toUpperCase()}
+          </Badge>
+          <Badge
+            variant={fixture.status === "approved" ? "success" : "warning"}
+            size="sm"
+          >
+            {fixture.status.replaceAll("_", " ").toUpperCase()}
+          </Badge>
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          {fixture.officialResult ? (
+            <span className="font-mono text-sm tabular-nums text-success">
+              {fixture.officialResult.homeScore}-{fixture.officialResult.awayScore}
+            </span>
+          ) : (
+            <span className="font-mono text-xs text-faint">Pending</span>
+          )}
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-col sm:items-start sm:gap-1 sm:justify-start">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04]">
+              <Icon className="size-4" aria-hidden="true" style={{ color: meta.accentHex }} />
+            </div>
+            <p className="mt-0 text-lg font-semibold text-ink leading-tight">
+              {meta.name}
+            </p>
+          </div>
+          <p className="mt-1 text-xs text-muted">
+            {fixture.opponentName
+              ? `${fixture.home ? "vs" : "at"} ${fixture.opponentName}`
+              : "Opponent"}
+          </p>
+          <p className="text-[0.62rem] text-muted flex items-center gap-1">
+            {fixture.scheduledDate}
+            {fixture.deadlineAt && (
+              <>
+                <span className="mx-1">|</span>
+                Deadline {formatDateTime(fixture.deadlineAt)}
+              </>
+            )}
+          </p>
+        </div>
+        <div className="flex flex-col items-end sm:items-start gap-2">
+          {fixture.opponentName && fixture.opponentWhatsapp && (
+            <ContactOpponentButton
+              opponentName={fixture.opponentName}
+              opponentWhatsapp={fixture.opponentWhatsapp}
+              gameName={fixture.gameName}
+              scheduledDate={fixture.scheduledDate}
+              deadlineAt={fixture.deadlineAt ? formatDateTime(fixture.deadlineAt) : null}
+            />
+          )}
+          <PlayerFixtureActions
+            fixtureId={fixture.id}
+            seasonId={fixture.seasonId}
+            gameName={fixture.gameName}
+            myName={fullName}
+            opponentName={fixture.opponentName}
+            home={fixture.home}
+            status={fixture.status}
+            mySubmission={fixture.mySubmission}
+            opponentSubmission={fixture.opponentSubmission}
+            officialResult={fixture.officialResult}
+            hasOpenComplaint={fixture.hasOpenComplaint}
+            evidenceRequired={fixture.evidenceRequired}
+            complaintsEnabled={fixture.complaintsEnabled}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default async function MyFixturesPage() {
   const participantId = await getPlayerPortalParticipantId();
   const data = participantId ? await getPlayerPortalData(participantId) : null;
@@ -119,9 +234,10 @@ export default async function MyFixturesPage() {
         description="Your profile, fixtures, results and game entries — all in one place."
       >
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+          {/* Profile Card */}
           <div className="relative overflow-hidden rounded-3xl border border-brand/20 bg-gradient-to-br from-brand/10 to-night-950 p-6 animate-fade-up">
             <div className="absolute -top-10 -right-10 size-32 rounded-full bg-volt/10 blur-[120px]" />
-            <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between gap-6">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-6">
                 <div className="relative flex size-18 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04]">
                   <Trophy className="size-8 text-brand" aria-hidden="true" />
@@ -133,12 +249,12 @@ export default async function MyFixturesPage() {
                   <p className="mt-0.5 font-mono text-lg font-bold text-ink tracking-tight">
                     {data.participant.celPlayerId}
                   </p>
-                  <h2 className="mt-2 font-display text-2xl font-bold text-ink sm:text-3xl">
+                  <h2 className="mt-2 font-display text-xl font-bold text-ink sm:text-3xl leading-tight">
                     {fullName}
                   </h2>
                 </div>
               </div>
-              <div className="flex items-end gap-3 sm:flex-col sm:gap-4 sm:justify-end">
+              <div className="flex flex-col sm:flex-row items-end sm:gap-4 sm:justify-end gap-3">
                 <PlayerSignOutButton />
                 <div className="flex flex-col gap-1">
                   <p className="text-[0.62rem] text-muted">
@@ -152,7 +268,8 @@ export default async function MyFixturesPage() {
             </div>
           </div>
 
-          <div className="mt-8 grid gap-3 sm:grid-cols-4">
+          {/* Stats Row */}
+          <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[data.fixtures.length, data.registrations.length, releasedFixtures.length, data.fixtures.filter((f) => f.status === "approved").length].map(
               (value, i) => {
                 const labels = ["Fixtures", "Registrations", "Live", "Completed"];
@@ -167,14 +284,15 @@ export default async function MyFixturesPage() {
                       <p className="text-[0.62rem] font-semibold tracking-[0.16em] text-faint uppercase">
                         {labels[i]}
                       </p>
-                      <p className="mt-0.5 text-2xl font-bold text-ink tabular-nums">{value}</p>
+                      <p className="mt-0.5 text-xl font-bold text-ink tabular-nums">{value}</p>
                     </div>
                   </div>
                 );
-              },
+              }
             )}
           </div>
 
+          {/* Fixtures */}
           {releasedFixtures.length > 0 ? (
             <>
               <div className="mt-10 animate-fade-up" style={{ animationDelay: "0.15s" }}>
@@ -187,89 +305,9 @@ export default async function MyFixturesPage() {
                   </div>
                 </div>
                 <div className="mt-5 grid gap-3">
-                  {releasedFixtures.map((fixture) => {
-                    const meta = getGameMeta(fixture.gameKey);
-                    return (
-                      <div
-                        key={fixture.id}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-night-900/40 p-3 hover:border-white/20 transition-all duration-200 group animate-fade-up"
-                        style={{ animationDelay: `${0.2 + releasedFixtures.indexOf(fixture) * 0.04}s` }}
-                      >
-                        <div className="flex items-center gap-3 w-full sm:w-auto">
-                          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
-                            <meta.icon
-                              className="size-5"
-                              aria-hidden="true"
-                              style={{ color: meta.accentHex }}
-                            />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2">
-                              <Badge variant="brand" size="sm">
-                                {fixture.stage.toUpperCase()}
-                              </Badge>
-                              <Badge
-                                variant={fixture.status === "approved" ? "success" : "warning"}
-                                size="sm"
-                              >
-                                {fixture.status.replaceAll("_", " ").toUpperCase()}
-                              </Badge>
-                            </div>
-                            <p className="mt-0.5 text-lg font-semibold text-ink leading-tight">
-                              {meta.name}
-                            </p>
-                            <p className="mt-1 text-xs text-muted">
-                              {fixture.opponentName
-                                ? `${fixture.home ? "vs" : "at"} ${fixture.opponentName}`
-                                : "Opponent"}
-                            </p>
-                            <p className="text-[0.62rem] text-muted flex items-center gap-1">
-                              {fixture.scheduledDate}
-                              {fixture.deadlineAt && (
-                                <>
-                                  <span className="mx-1">|</span>
-                                  Deadline {formatDateTime(fixture.deadlineAt)}
-                                </>
-                              )}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex flex-col items-end gap-1">
-                          {fixture.officialResult ? (
-                            <span className="font-mono text-sm tabular-nums text-success">
-                              {fixture.officialResult.homeScore}-{fixture.officialResult.awayScore}
-                            </span>
-                          ) : (
-                            <span className="font-mono text-xs text-faint">Pending</span>
-                          )}
-                        </div>
-                        {fixture.opponentName && fixture.opponentWhatsapp && (
-                          <ContactOpponentButton
-                            opponentName={fixture.opponentName}
-                            opponentWhatsapp={fixture.opponentWhatsapp}
-                            gameName={fixture.gameName}
-                            scheduledDate={fixture.scheduledDate}
-                            deadlineAt={fixture.deadlineAt ? formatDateTime(fixture.deadlineAt) : null}
-                          />
-                        )}
-                        <PlayerFixtureActions
-                          fixtureId={fixture.id}
-                          seasonId={fixture.seasonId}
-                          gameName={fixture.gameName}
-                          myName={fullName}
-                          opponentName={fixture.opponentName}
-                          home={fixture.home}
-                          status={fixture.status}
-                          mySubmission={fixture.mySubmission}
-                          opponentSubmission={fixture.opponentSubmission}
-                          officialResult={fixture.officialResult}
-                          hasOpenComplaint={fixture.hasOpenComplaint}
-                          evidenceRequired={fixture.evidenceRequired}
-                          complaintsEnabled={fixture.complaintsEnabled}
-                        />
-                      </div>
-                    );
-                  })}
+                  {releasedFixtures.map((fixture, idx) => (
+                    <FixtureRow key={fixture.id} fixture={fixture} fullName={fullName} />
+                  ))}
                 </div>
               </div>
             </>
@@ -287,6 +325,7 @@ export default async function MyFixturesPage() {
             />
           )}
 
+          {/* Registrations */}
           <div className="mt-12 animate-fade-up" style={{ animationDelay: "0.4s" }}>
             <div>
               <p className="eyebrow">Registrations</p>
@@ -336,7 +375,7 @@ export default async function MyFixturesPage() {
                         ) : (
                           registration.games.map((game) => {
                             const gameMeta = getGameMeta(game.gameKey, game.name);
-                            const Icon = gameMeta.icon;
+                            const GameIcon = gameMeta.icon;
                             return (
                               <div key={game.gameKey} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-white/[0.02] px-3.5 py-3 hover:border-white/20 transition-colors">
                                 <span className="flex items-center gap-3">
@@ -344,7 +383,7 @@ export default async function MyFixturesPage() {
                                     className="flex size-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04]"
                                     style={{ color: gameMeta.accentHex }}
                                   >
-                                    <Icon className="size-4" aria-hidden="true" />
+                                    <GameIcon className="size-4" aria-hidden="true" />
                                   </span>
                                   <span>
                                     <span className="block text-sm font-medium text-ink">
