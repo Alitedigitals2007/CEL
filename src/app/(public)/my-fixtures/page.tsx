@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  ArrowUpRight,
   CalendarClock,
   Gamepad2,
   KeyRound,
@@ -21,6 +20,7 @@ import {
   PlayerRecoveryForm,
   PlayerSignOutButton,
 } from "@/components/public/player-portal-forms";
+import { PlayerFixtureActions } from "@/components/public/player-fixture-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback";
@@ -209,23 +209,38 @@ function GameSection({
         </p>
       )}
 
-      {/* Submit result / complaint under each game (not per card) */}
+      {/* Submit result / complaint under each match (within this game section) */}
       {released.length > 0 && (
         <div className="mb-6 rounded-xl border border-white/10 bg-night-900/40 p-4">
-          <p className="mb-2 text-xs font-semibold tracking-[0.14em] text-faint uppercase">
+          <p className="mb-3 text-xs font-semibold tracking-[0.14em] text-faint uppercase">
             Submit result or complaint
           </p>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="primary" size="sm" className="flex-1">
-              <Link href="/my-fixtures">
-                <ArrowUpRight className="size-3 mr-1" aria-hidden="true" />
-                Open player portal
-              </Link>
-            </Button>
+          <div className="space-y-2">
+            {released.map((fixture) => (
+              <div key={fixture.id} className="space-y-1">
+                <p className="text-[0.64rem] text-muted leading-none">
+                  {fixture.opponentName
+                    ? `${fixture.home ? "vs" : "at"} ${fixture.opponentName}`
+                    : "Opponent"}
+                </p>
+                <PlayerFixtureActions
+                  fixtureId={fixture.id}
+                  seasonId={fixture.seasonId}
+                  gameName={fixture.gameName}
+                  myName={fullName}
+                  opponentName={fixture.opponentName}
+                  home={fixture.home}
+                  status={fixture.status}
+                  mySubmission={fixture.mySubmission}
+                  opponentSubmission={fixture.opponentSubmission}
+                  officialResult={fixture.officialResult}
+                  hasOpenComplaint={fixture.hasOpenComplaint}
+                  evidenceRequired={fixture.evidenceRequired}
+                  complaintsEnabled={fixture.complaintsEnabled}
+                />
+              </div>
+            ))}
           </div>
-          <p className="mt-2 text-[0.62rem] text-muted">
-            Result submission and complaints are handled per match in the player portal.
-          </p>
         </div>
       )}
 
