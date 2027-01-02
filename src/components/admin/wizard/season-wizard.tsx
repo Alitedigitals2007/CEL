@@ -207,7 +207,7 @@ export function SeasonWizard({
 
   const form = state.form;
   const setupEditable =
-    state.status === "draft" || state.status === "setup" || state.status === "ready";
+    state.status !== "archived";
   const canEdit = canManage && setupEditable;
   const completed = React.useMemo(() => new Set(state.progress.completedSteps), [state.progress.completedSteps]);
   const currentMeta = SETUP_STEPS.find((s) => s.step === step) ?? SETUP_STEPS[0];
@@ -381,7 +381,7 @@ export function SeasonWizard({
           </h1>
           <p className="mt-1.5 text-sm text-muted">
             {!setupEditable ? (
-              <span>Published · setup locked — configuration is read-only</span>
+              <span>Archived · setup locked — configuration is read-only</span>
             ) : dirty ? (
               <span className="text-warning">Unsaved changes on this step</span>
             ) : state.progress.lastSavedAt ? (
