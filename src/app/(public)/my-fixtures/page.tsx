@@ -188,7 +188,7 @@ export default async function MyFixturesPage() {
                         </p>
                       </div>
                     </div>
-                    {fixture.opponentName && fixture.opponentWhatsapp && (
+                    {fixture.opponentName && fixture.opponentWhatsapp && fixture.status === "released" && (
                       <ContactOpponentButton
                         opponentName={fixture.opponentName}
                         opponentWhatsapp={fixture.opponentWhatsapp}

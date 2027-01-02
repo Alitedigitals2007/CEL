@@ -1502,6 +1502,7 @@ export async function getPlayerPortalData(
     const theirs = submissions.find((s) => s.submittedByParticipantId === opponentId);
     const official = officialByFixture.get(fixture.id);
     const seasonConfig = configBySeason.get(fixture.seasonId);
+    const released = ["released", "approved", "walkover", "awaiting_result", "result_submitted"].includes(fixture.status);
     fixturesList.push({
       id: fixture.id,
       seasonId: fixture.seasonId,
@@ -1513,9 +1514,9 @@ export async function getPlayerPortalData(
       releaseAt: fixture.releaseAt,
       deadlineAt: fixture.deadlineAt,
       status: fixture.status,
-      opponentName: opponentId ? opponentNames.get(opponentId) ?? null : null,
+      opponentName: released && opponentId ? opponentNames.get(opponentId) ?? null : null,
       opponentUsername: null,
-      opponentWhatsapp: opponentId ? opponentWhatsapp.get(opponentId) ?? null : null,
+      opponentWhatsapp: released && opponentId ? opponentWhatsapp.get(opponentId) ?? null : null,
       home: isHome,
       seasonName,
       mySubmission: mine
