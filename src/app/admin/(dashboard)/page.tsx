@@ -162,10 +162,6 @@ export default async function AdminDashboardPage({
             </div>
             <form action={async (formData: FormData) => {
               await wipeDatabaseAction();
-            }} onSubmit={(e) => {
-              if (!window.confirm("This deletes all seasons, games, groups, registrations, payments and fixtures. Cannot be undone.")) {
-                e.preventDefault();
-              }
             }}>
               <Button type="submit" variant="danger-outline" size="sm">
                 Wipe database
