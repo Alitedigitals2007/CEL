@@ -37,10 +37,14 @@ async function createDb(): Promise<Database> {
 
   if (connectionString) {
     const { Pool } = await import("pg");
+    const isLocal = /(?:^|[/@])(?:localhost|127\.0\.0\.1)(?:[:/]|$)/i.test(connectionString);
+    const disablesSsl = /[?&]sslmode=disable(?:&|$)/i.test(connectionString);
     const pool = new Pool({
       connectionString,
       max: Number(process.env.DATABASE_POOL_MAX ?? 10),
       idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 10_000,
+      ssl: isLocal || disablesSsl ? undefined : { rejectUnauthorized: false },
     });
     const db = drizzlePg(pool, { schema }) as Database;
     try {

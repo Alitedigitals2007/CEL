@@ -9,8 +9,18 @@ function isSet(key: string): boolean {
   return Boolean(process.env[key]?.trim());
 }
 
-export async function GET() {
+function describeDatabaseError(error: unknown): string {
+  const err = error as { code?: string; message?: string };
+  const message = (err?.message ?? "Unknown database error")
+    .replace(/postgres(?:ql)?:\/\/[^\s]+/gi, "[redacted-url]")
+    .slice(0, 300);
+  return [err?.code, message].filter(Boolean).join(": ");
+}
+
+export async function GET(request: Request) {
+  const debug = new URL(request.url).searchParams.get("debug") === "1";
   const databaseConfigured = isSet("DATABASE_URL");
+  let databaseError: string | null = null;
 
   const checks = {
     database: {
@@ -54,6 +64,7 @@ export async function GET() {
       checks.database.hasAdmin = adminRows.length > 0;
     } catch (error) {
       console.error("[health] database check failed", error);
+      databaseError = describeDatabaseError(error);
     }
   }
 
@@ -64,7 +75,11 @@ export async function GET() {
     checks.database.hasAdmin;
 
   return NextResponse.json(
-    { ok: coreReady, checks },
+    {
+      ok: coreReady,
+      checks,
+      ...(debug ? { databaseError } : {}),
+    },
     { status: 200, headers: { "Cache-Control": "no-store" } },
   );
 }
